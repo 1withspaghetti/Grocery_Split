@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams, useSearchParams } from "react-router";
-import { CircleX, ListChecks, Loader2 } from "lucide-react";
+import { CircleX, List, ListChecks, Loader2, Table2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import AddButton from "@/components/AddButton";
 import EmptyState from "@/components/EmptyState";
@@ -44,7 +44,31 @@ function GroupShoppingList() {
 			aria-label={tripId ? "Trip items" : "Group shopping list"}
 			className="flex flex-1 flex-col gap-4">
 			{!(items.isSuccess && items.data.length === 0) && (
-				<ItemSortSelect value={sort} onChange={setSort} showPrice={showPrice} />
+				<div className="flex items-center justify-between gap-2">
+					<div
+						role="group"
+						aria-label="View mode"
+						className="flex shrink-0 rounded-xl bg-input/50 p-1">
+						{(
+							[
+								["list", List],
+								["table", Table2]
+							] as const
+						).map(([mode, Icon]) => (
+							<button
+								key={mode}
+								type="button"
+								aria-label={`${mode === "list" ? "List" : "Table"} view`}
+								aria-pressed={mode === "list"}
+								disabled={mode === "table"}
+								title={mode === "table" ? "Table view coming soon" : "List view"}
+								className={`flex size-8 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-ring ${mode === "list" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
+								<Icon aria-hidden="true" className="size-4" />
+							</button>
+						))}
+					</div>
+					<ItemSortSelect value={sort} onChange={setSort} showPrice={showPrice} />
+				</div>
 			)}
 			{!items.isLoading ? (
 				items.isSuccess ? (

@@ -25,7 +25,7 @@ function ItemSortSelect({
 	const options = sortOptions.filter((option) => showPrice || !option.needsPrice);
 
 	return (
-		<label className="flex items-center gap-2 self-end text-sm text-muted-foreground">
+		<label className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
 			<ArrowUpDown aria-hidden="true" className="size-4" />
 			Sort by
 			<select
@@ -34,7 +34,7 @@ function ItemSortSelect({
 					const option = options.find((option) => optionKey(option.value) === e.target.value);
 					if (option) onChange(option.value);
 				}}
-				className="h-9 rounded-3xl border border-transparent bg-input/50 px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30">
+				className="h-9 min-w-0 rounded-3xl border border-transparent bg-input/50 px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30">
 				{options.map((option) => (
 					<option key={optionKey(option.value)} value={optionKey(option.value)}>
 						{option.label}

@@ -9,8 +9,26 @@ import EmptyState from "@/components/EmptyState";
 import InlineNameForm from "@/components/InlineNameForm";
 import { client } from "@/lib/client";
 import { parseResponse } from "hono/client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Trip } from "@grocery-split/validation";
+
+function TripStatusBadge({
+	children,
+	complete = false
+}: {
+	children: ReactNode;
+	complete?: boolean;
+}) {
+	return (
+		<span
+			className={cn(
+				"flex h-9 w-32 shrink-0 items-center justify-center rounded-md px-2 text-center text-xs font-semibold",
+				complete ? "bg-emerald-100 text-emerald-800" : "bg-orange-100 text-orange-800"
+			)}>
+			{children}
+		</span>
+	);
+}
 
 interface TripCardProps {
 	groupId: string;
@@ -32,19 +50,11 @@ function TripCard({ groupId, trip }: TripCardProps) {
 						<ShoppingCart aria-hidden="true" className="size-5" />
 					</div>
 					<div className="flex flex-wrap justify-end gap-2">
-						{!trip.paidById && (
-							<span className="flex h-9 items-center justify-center rounded-md bg-orange-100 px-3 text-xs font-semibold text-orange-800">
-								Not paid yet
-							</span>
-						)}
+						{!trip.paidById && <TripStatusBadge>Not paid yet</TripStatusBadge>}
 						{items && (pendingCount > 0 || trip.paidById) && (
-							<span
-								className={cn(
-									"flex h-9 w-28 shrink-0 items-center justify-center rounded-md text-xs font-semibold",
-									pendingCount ? "bg-orange-100 text-orange-800" : "bg-emerald-100 text-emerald-800"
-								)}>
-								{pendingCount ? `${pendingCount} pending` : "All priced"}
-							</span>
+							<TripStatusBadge complete={pendingCount === 0}>
+								{pendingCount ? `${pendingCount} pending price` : "All priced"}
+							</TripStatusBadge>
 						)}
 					</div>
 				</div>
