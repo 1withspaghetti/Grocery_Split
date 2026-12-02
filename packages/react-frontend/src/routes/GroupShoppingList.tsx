@@ -6,6 +6,7 @@ import AddButton from "@/components/AddButton";
 import EmptyState from "@/components/EmptyState";
 import { useQuery } from "@tanstack/react-query";
 import ShoppingList from "@/components/ShoppingList";
+import ShoppingTable from "@/components/ShoppingTable";
 import InlineItemForm from "@/components/InlineItemForm";
 import ItemSortSelect from "@/components/ItemSortSelect";
 import { itemsQuery } from "@/lib/queries";
@@ -14,6 +15,7 @@ import { validator, type ItemSort } from "@grocery-split/validation";
 function GroupShoppingList() {
 	const { groupId, tripId } = useParams();
 	const showPrice = tripId !== undefined;
+	const [view, setView] = useState<"list" | "table">("list");
 	const [editor, setEditor] = useState<string | "new" | null>(null);
 	const adding = editor === "new";
 
@@ -43,7 +45,7 @@ function GroupShoppingList() {
 		<section
 			aria-label={tripId ? "Trip items" : "Group shopping list"}
 			className="flex flex-1 flex-col gap-4">
-			{!(items.isSuccess && items.data.length === 0) && (
+			{items.isSuccess && (
 				<div className="flex items-center justify-between gap-2">
 					<div
 						role="group"
@@ -59,38 +61,58 @@ function GroupShoppingList() {
 								key={mode}
 								type="button"
 								aria-label={`${mode === "list" ? "List" : "Table"} view`}
-								aria-pressed={mode === "list"}
-								disabled={mode === "table"}
-								title={mode === "table" ? "Table view coming soon" : "List view"}
-								className={`flex size-8 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-ring ${mode === "list" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
+								aria-pressed={mode === view}
+								disabled={editor !== null}
+								onClick={() => {
+									setView(mode);
+									setEditor(null);
+								}}
+								title={`${mode === "table" ? "Table" : "List"} view`}
+								className={`flex size-8 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-ring ${mode === view ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
 								<Icon aria-hidden="true" className="size-4" />
 							</button>
 						))}
 					</div>
-					<ItemSortSelect value={sort} onChange={setSort} showPrice={showPrice} />
+					<ItemSortSelect
+						value={sort}
+						onChange={setSort}
+						showPrice={showPrice}
+						disabled={editor !== null}
+					/>
 				</div>
 			)}
 			{!items.isLoading ? (
 				items.isSuccess ? (
 					items.data.length || adding ? (
-						<ShoppingList
-							groupId={groupId!}
-							tripId={tripId}
-							items={items.data}
-							showPrice={showPrice}
-							editingItemId={editor === "new" ? undefined : (editor ?? undefined)}
-							onEdit={(itemId) => setEditor(itemId || null)}
-							createRow={
-								adding ? (
-									<InlineItemForm
-										groupId={groupId!}
-										tripId={tripId}
-										showPrice={showPrice}
-										onCancel={() => setEditor(null)}
-									/>
-								) : undefined
-							}
-						/>
+						view === "table" ? (
+							<ShoppingTable
+								groupId={groupId!}
+								tripId={tripId}
+								items={items.data}
+								adding={adding}
+								editingItemId={adding ? undefined : (editor ?? undefined)}
+								onEdit={setEditor}
+								onDone={() => setEditor(null)}
+							/>
+						) : (
+							<ShoppingList
+								groupId={groupId!}
+								tripId={tripId}
+								items={items.data}
+								displayField={showPrice ? "price" : "quantity"}
+								editingItemId={editor === "new" ? undefined : (editor ?? undefined)}
+								onEdit={(itemId) => setEditor(itemId || null)}
+								createRow={
+									adding ? (
+										<InlineItemForm
+											groupId={groupId!}
+											tripId={tripId}
+											onCancel={() => setEditor(null)}
+										/>
+									) : undefined
+								}
+							/>
+						)
 					) : (
 						<EmptyState icon={ListChecks} title="No items yet" />
 					)
@@ -108,7 +130,9 @@ function GroupShoppingList() {
 					<h3 className="text-lg font-semibold">Loading...</h3>
 				</Card>
 			)}
-			<AddButton label="Add an item" onClick={() => setEditor("new")} />
+			{!(view === "table" && editor !== null) && (
+				<AddButton label="Add an item" onClick={() => setEditor("new")} />
+			)}
 		</section>
 	);
 }

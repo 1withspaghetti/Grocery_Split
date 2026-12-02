@@ -9,7 +9,7 @@ function ShoppingList({
 	groupId,
 	tripId,
 	items,
-	showPrice = true,
+	displayField,
 	createRow,
 	editingItemId,
 	onEdit
@@ -17,7 +17,7 @@ function ShoppingList({
 	groupId: string;
 	tripId?: string;
 	items: PopulatedItem[];
-	showPrice?: boolean;
+	displayField: "price" | "quantity";
 	createRow?: ReactNode;
 	editingItemId?: string;
 	onEdit: (itemId: string) => void;
@@ -27,8 +27,11 @@ function ShoppingList({
 			<TableHeader>
 				<TableRow className="text-sm">
 					<TableHead className="w-full">Name</TableHead>
-					<TableHead className="w-20">Quantity</TableHead>
-					{showPrice && <TableHead className="w-20 text-right">Price</TableHead>}
+					{displayField === "price" ? (
+						<TableHead className="w-20 text-right">Price</TableHead>
+					) : (
+						<TableHead className="w-20">Quantity</TableHead>
+					)}
 					<TableHead className="w-20">Members</TableHead>
 				</TableRow>
 			</TableHeader>
@@ -50,11 +53,12 @@ function ShoppingList({
 							aria-label={`Edit ${item.name}`}
 							className="cursor-pointer focus-within:bg-muted/50">
 							<TableCell className="w-full truncate text-base font-semibold">{item.name}</TableCell>
-							<TableCell className="w-20 truncate">{item.quantity}</TableCell>
-							{showPrice && (
+							{displayField === "price" ? (
 								<TableCell className="w-20 truncate text-right">
-									{item.price ? formatPrice(item.price) : "-"}
+									{item.price !== null ? formatPrice(item.price) : "-"}
 								</TableCell>
+							) : (
+								<TableCell className="w-20 truncate">{item.quantity}</TableCell>
 							)}
 							<TableCell className="w-20 overflow-hidden">
 								<AvatarGroup aria-label="Sharing this item" className="max-w-20">
@@ -72,7 +76,6 @@ function ShoppingList({
 								key={`${item.id}-editor`}
 								groupId={groupId}
 								tripId={tripId}
-								showPrice={showPrice}
 								item={item}
 								onCancel={() => onEdit("")}
 							/>

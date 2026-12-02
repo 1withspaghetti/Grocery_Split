@@ -16,6 +16,17 @@ export const api = {
 		});
 	},
 
+	put: async (path: string, body: unknown, init?: RequestInit): Promise<Response> => {
+		const headers = new Headers(init?.headers);
+		headers.set("Content-Type", "application/json");
+		return await exports.default.fetch(env.API_BASE + path, {
+			method: "PUT",
+			body: JSON.stringify(body),
+			...init,
+			headers
+		});
+	},
+
 	patch: async (path: string, body: unknown, init?: RequestInit): Promise<Response> => {
 		const headers = new Headers(init?.headers);
 		headers.set("Content-Type", "application/json");

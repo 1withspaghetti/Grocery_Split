@@ -15,12 +15,11 @@ import { errorMessage, membersQuery, tripsQuery } from "@/lib/queries";
 interface InlineItemFormProps {
 	groupId: string;
 	tripId?: string;
-	showPrice: boolean;
 	onCancel: () => void;
 	item?: PopulatedItem;
 }
 
-function InlineItemForm({ groupId, tripId, showPrice, onCancel, item }: InlineItemFormProps) {
+function InlineItemForm({ groupId, tripId, onCancel, item }: InlineItemFormProps) {
 	const queryClient = useQueryClient();
 	const { data: members } = useQuery(membersQuery(groupId));
 	const { data: trips } = useQuery(tripsQuery(groupId));
@@ -29,6 +28,7 @@ function InlineItemForm({ groupId, tripId, showPrice, onCancel, item }: InlineIt
 	const [name, setName] = useState(item?.name ?? "");
 	const [quantity, setQuantity] = useState(item?.quantity ?? "");
 	const [price, setPrice] = useState(item?.price?.toString() ?? "");
+	const [notes, setNotes] = useState(item?.notes ?? "");
 	const [selectedTripId, setSelectedTripId] = useState(item?.tripId ?? tripId ?? "");
 	const [error, setError] = useState("");
 	const [split, setSplit] = useState<Record<string, { selected: boolean; parts: number }>>(() =>
@@ -51,7 +51,7 @@ function InlineItemForm({ groupId, tripId, showPrice, onCancel, item }: InlineIt
 		return {
 			name: name.trim(),
 			quantity: quantity.trim() || null,
-			notes: item?.notes ?? null,
+			notes: notes.trim() || null,
 			price: price.trim() ? Number(price) : null,
 			tripId: selectedTripId || null
 		};
@@ -94,7 +94,7 @@ function InlineItemForm({ groupId, tripId, showPrice, onCancel, item }: InlineIt
 			return;
 		}
 		if (!validator.itemShares.safeParse(itemShares).success) {
-			setError("Pick at least one member to split with.");
+			setError("Enter a valid share count for each selected member.");
 			return;
 		}
 		setError("");
@@ -103,7 +103,7 @@ function InlineItemForm({ groupId, tripId, showPrice, onCancel, item }: InlineIt
 
 	return (
 		<TableRow className="border-0 hover:bg-transparent">
-			<TableCell colSpan={showPrice ? 4 : 3} className="p-2 sm:p-3">
+			<TableCell colSpan={3} className="p-2 sm:p-3">
 				<Card className="gap-0 overflow-hidden rounded-2xl p-0 shadow-sm ring-1 ring-foreground/10">
 					<form className="flex flex-col gap-3 p-3 sm:gap-4 sm:p-5" onSubmit={submit}>
 						<div className="flex flex-col gap-1.5">
@@ -143,6 +143,18 @@ function InlineItemForm({ groupId, tripId, showPrice, onCancel, item }: InlineIt
 								onChange={(event) => setPrice(event.target.value)}
 								inputMode="decimal"
 								placeholder="Pending"
+								className="h-11 rounded-xl"
+							/>
+						</div>
+						<div className="flex flex-col gap-1.5">
+							<label htmlFor="inline-item-notes" className="text-sm font-semibold">
+								Notes
+							</label>
+							<Input
+								id="inline-item-notes"
+								value={notes}
+								onChange={(event) => setNotes(event.target.value)}
+								maxLength={1024}
 								className="h-11 rounded-xl"
 							/>
 						</div>

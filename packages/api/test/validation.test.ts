@@ -25,8 +25,8 @@ describe("item share validation", () => {
 		expect(validator.itemShares.safeParse([first, second]).success).toBe(true);
 	});
 
-	it("rejects an empty list of shares", () => {
-		expect(validator.itemShares.safeParse([]).success).toBe(false);
+	it("accepts an empty list of shares", () => {
+		expect(validator.itemShares.safeParse([]).success).toBe(true);
 	});
 
 	it("rejects multiple shares for the same user", () => {

@@ -1,17 +1,13 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, redirect } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { registerSW } from "virtual:pwa-register";
 import "./index.css";
 import HomePage from "./routes/HomePage";
 import MyGroups from "./routes/MyGroups";
-import CreateGroup from "./routes/CreateGroup";
 import GroupTrips from "./routes/GroupTrips";
-import CreateTrip from "./routes/CreateTrip";
-import CreateItem from "./routes/CreateItem";
 import GroupShoppingList from "./routes/GroupShoppingList";
-import EditItem from "./routes/EditItem";
 import GroupBalances from "./routes/GroupBalances";
 import GroupInvite from "./routes/GroupInvite";
 import GroupSettings from "./routes/GroupSettings";
@@ -57,28 +53,38 @@ const router = createBrowserRouter([
 		]
 	},
 	{
+		// Keep old page links useful while the UI uses inline editors.
+		path: "/groups/new-group",
+		loader: () => redirect("/groups/")
+	},
+	{
+		path: "/groups/:groupId/new-trip",
+		loader: ({ params }) => redirect(`/groups/${params.groupId}/trips`)
+	},
+	{
+		path: "/groups/:groupId/new-item",
+		loader: ({ params }) => redirect(`/groups/${params.groupId}/list`)
+	},
+	{
+		path: "/groups/:groupId/items/:itemId/edit",
+		loader: ({ params }) => redirect(`/groups/${params.groupId}/list`)
+	},
+	{
+		path: "/groups/:groupId/trips/:tripId/new-item",
+		loader: ({ params }) => redirect(`/groups/${params.groupId}/trips/${params.tripId}`)
+	},
+	{
+		path: "/groups/:groupId/trips/:tripId/items/:itemId/edit",
+		loader: ({ params }) => redirect(`/groups/${params.groupId}/trips/${params.tripId}`)
+	},
+	{
 		// Pages with the shared header and back button
 		element: <AppLayout />,
 		children: [
 			{
-				path: "/groups/new-group",
-				element: <CreateGroup />,
-				handle: { title: "New group", back: "/groups/", layout: "form" } satisfies PageHandle
-			},
-			{
 				path: "/invite/:code",
 				element: <GroupInvite />,
 				handle: { title: "Join Group", back: "/groups/" } satisfies PageHandle
-			},
-			{
-				path: "/groups/:groupId/new-trip",
-				element: <CreateTrip />,
-				handle: {
-					title: "New trip",
-					back: "/groups/:groupId/trips",
-					layout: "form",
-					subtitle: ({ name }) => `in ${name}`
-				} satisfies PageHandle
 			},
 			{
 				path: "/groups/:groupId/settings",
@@ -87,42 +93,6 @@ const router = createBrowserRouter([
 					title: "Group settings",
 					back: "/groups/:groupId/list",
 					subtitle: ({ name }) => name
-				} satisfies PageHandle
-			},
-			{
-				path: "/groups/:groupId/new-item",
-				element: <CreateItem />,
-				handle: {
-					title: "Add item",
-					back: "/groups/:groupId/list",
-					layout: "form"
-				} satisfies PageHandle
-			},
-			{
-				path: "/groups/:groupId/trips/:tripId/new-item",
-				element: <CreateItem />,
-				handle: {
-					title: "Add item",
-					back: "/groups/:groupId/trips/:tripId",
-					layout: "form"
-				} satisfies PageHandle
-			},
-			{
-				path: "/groups/:groupId/items/:itemId/edit",
-				element: <EditItem />,
-				handle: {
-					title: "Edit item",
-					back: "/groups/:groupId/list",
-					layout: "form"
-				} satisfies PageHandle
-			},
-			{
-				path: "/groups/:groupId/trips/:tripId/items/:itemId/edit",
-				element: <EditItem />,
-				handle: {
-					title: "Edit item",
-					back: "/groups/:groupId/trips/:tripId",
-					layout: "form"
 				} satisfies PageHandle
 			}
 		]

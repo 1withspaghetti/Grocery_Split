@@ -46,14 +46,22 @@ function GroupBalances() {
 		transactions.data ?? []
 	);
 	const memberById = new Map(members.data?.map((member) => [member.id, member]));
+	const hasPendingItems = tripItems.some((query) =>
+		query.data?.some((item) => item.price === null || item.wantedBy.length === 0)
+	);
 
 	return (
 		<section aria-label="Group balances" className="flex flex-col gap-4">
+			{hasPendingItems && (
+				<p className="text-sm text-muted-foreground">
+					Some items on paid trips are missing a price or members and aren’t included in balances.
+				</p>
+			)}
 			<h2 className="font-heading text-lg font-semibold">Who owes who</h2>
 			{debts.length === 0 ? (
 				<EmptyState
 					icon={Wallet}
-					title="Everyone is settled up"
+					title={hasPendingItems ? "No outstanding balances yet" : "Everyone is settled up"}
 					description="Balances come from priced items on trips that someone paid for."
 				/>
 			) : (

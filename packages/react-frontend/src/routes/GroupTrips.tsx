@@ -37,7 +37,8 @@ interface TripCardProps {
 
 function TripCard({ groupId, trip }: TripCardProps) {
 	const { data: items } = useQuery(itemsQuery(groupId, trip.id));
-	const pendingCount = items?.filter((item) => item.price === null).length ?? 0;
+	const pendingCount =
+		items?.filter((item) => item.price === null || item.wantedBy.length === 0).length ?? 0;
 	const total = items?.reduce((sum, item) => sum + (item.price ?? 0), 0) ?? 0;
 
 	return (
@@ -50,12 +51,13 @@ function TripCard({ groupId, trip }: TripCardProps) {
 						<ShoppingCart aria-hidden="true" className="size-5" />
 					</div>
 					<div className="flex flex-wrap justify-end gap-2">
-						{!trip.paidById && <TripStatusBadge>Not paid yet</TripStatusBadge>}
-						{items && (pendingCount > 0 || trip.paidById) && (
-							<TripStatusBadge complete={pendingCount === 0}>
-								{pendingCount ? `${pendingCount} pending price` : "All priced"}
-							</TripStatusBadge>
-						)}
+						{items && pendingCount > 0 ? (
+							<TripStatusBadge>{pendingCount} pending</TripStatusBadge>
+						) : !trip.paidById ? (
+							<TripStatusBadge>Not paid yet</TripStatusBadge>
+						) : items ? (
+							<TripStatusBadge complete>All priced</TripStatusBadge>
+						) : null}
 					</div>
 				</div>
 				<div>

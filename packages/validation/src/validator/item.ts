@@ -20,7 +20,6 @@ export type NewWantedItem = z.infer<typeof wantedItem>;
 
 export const itemShares = z
 	.array(wantedItem)
-	.min(1)
 	.refine(
 		(shares) => new Set(shares.map((share) => share.userId)).size === shares.length,
 		"Each user can have only one share entry"

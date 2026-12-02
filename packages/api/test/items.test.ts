@@ -98,4 +98,20 @@ describe("items routes", () => {
 			"Milk 2%"
 		]);
 	});
+	it("clears and restores item shares", async () => {
+		const headers = await authTestHelper.getAuthHeaders({ userId: "user000000000001" });
+		const list = await api.get("/api/groups/group00000000001/items", { headers });
+		const item = ((await list.json()) as PopulatedItem[])[0];
+		const path = `/api/groups/group00000000001/items/${item.id}/shares`;
+		const cleared = await api.put(path, [], { headers });
+		expect(cleared.status).toBe(200);
+		expect(await cleared.json()).toStrictEqual([]);
+		const fetched = await api.get(path, { headers });
+		expect(await fetched.json()).toStrictEqual([]);
+		const restored = await api.put(path, [{ userId: "user000000000001", parts: 1 }], { headers });
+		expect(restored.status).toBe(200);
+		const clearedAgain = await api.put(path, [], { headers });
+		expect(clearedAgain.status).toBe(200);
+		expect(await clearedAgain.json()).toStrictEqual([]);
+	});
 });

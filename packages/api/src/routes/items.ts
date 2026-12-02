@@ -162,12 +162,16 @@ const items = new Hono<AppEnv<true>>()
 				shares.map((share) => share.userId)
 			);
 
-			await db.batch([
-				db.delete(schema.wantedItem).where(eq(schema.wantedItem.itemId, c.var.itemId)),
-				db
-					.insert(schema.wantedItem)
-					.values(shares.map((share) => ({ ...share, itemId: c.var.itemId })))
-			]);
+			if (shares.length === 0) {
+				await db.delete(schema.wantedItem).where(eq(schema.wantedItem.itemId, c.var.itemId));
+			} else {
+				await db.batch([
+					db.delete(schema.wantedItem).where(eq(schema.wantedItem.itemId, c.var.itemId)),
+					db
+						.insert(schema.wantedItem)
+						.values(shares.map((share) => ({ ...share, itemId: c.var.itemId })))
+				]);
+			}
 
 			return c.json(shares.map((share) => ({ ...share, itemId: c.var.itemId })) as WantedItem[]);
 		}

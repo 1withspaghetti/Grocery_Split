@@ -15,11 +15,13 @@ const optionKey = ({ sort, order }: ItemSort) => `${sort}-${order}`;
 function ItemSortSelect({
 	value,
 	onChange,
-	showPrice = true
+	showPrice = true,
+	disabled = false
 }: {
 	value: ItemSort;
 	onChange: (value: ItemSort) => void;
 	showPrice?: boolean;
+	disabled?: boolean;
 }) {
 	// Price sorting is hidden where prices are not shown (the main list)
 	const options = sortOptions.filter((option) => showPrice || !option.needsPrice);
@@ -29,6 +31,7 @@ function ItemSortSelect({
 			<ArrowUpDown aria-hidden="true" className="size-4" />
 			Sort by
 			<select
+				disabled={disabled}
 				value={optionKey(value)}
 				onChange={(e) => {
 					const option = options.find((option) => optionKey(option.value) === e.target.value);

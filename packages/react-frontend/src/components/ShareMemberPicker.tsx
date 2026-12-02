@@ -12,7 +12,7 @@ function ShareMemberPicker({ members, onAdd }: { members: User[]; onAdd: (id: st
 		<div
 			role="group"
 			aria-label="Add a group member"
-			className="flex max-w-full gap-2 overflow-x-auto pb-2">
+			className="flex max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-2">
 			{sortedMembers.map((member) => (
 				<button
 					key={member.id}
