@@ -100,7 +100,7 @@ function GroupBalances() {
 										total === 0 && "text-muted-foreground"
 									)}>
 									{total > 0
-										? `gets back ${formatPrice(total)}`
+										? `owed ${formatPrice(total)}`
 										: total < 0
 											? `owes ${formatPrice(-total)}`
 											: "settled up"}

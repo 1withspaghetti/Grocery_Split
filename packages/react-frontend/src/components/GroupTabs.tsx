@@ -2,6 +2,7 @@ import { generatePath, Link, NavLink, Outlet, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ListChecks, Settings, ShoppingCart, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import TripPaidBySelect from "@/components/TripPaidBySelect";
 import { usePageHandle } from "@/components/AppLayout";
 import { groupQuery, tripQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -70,6 +71,7 @@ function GroupTabs() {
 						<Settings aria-hidden="true" className="size-5" />
 					</Button>
 				</div>
+				{params.tripId && <TripPaidBySelect groupId={groupId} tripId={params.tripId} />}
 			</header>
 
 			<div className="flex flex-1 flex-col gap-5 sm:gap-6">

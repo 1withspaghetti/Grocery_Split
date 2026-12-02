@@ -25,15 +25,15 @@ function TripPaidBySelect({ groupId, tripId }: { groupId: string; tripId: string
 	if (!trip || !members) return null;
 
 	return (
-		<div className="flex flex-col gap-1">
-			<label className="flex items-center gap-2 text-sm text-muted-foreground">
+		<div className="flex w-full flex-col gap-1">
+			<label className="flex w-full items-center gap-2 rounded-2xl bg-secondary/60 px-4 py-2 text-sm font-medium text-muted-foreground">
 				<Wallet aria-hidden="true" className="size-4" />
 				Paid by
 				<select
 					value={trip.paidById ?? ""}
 					disabled={save.isPending}
 					onChange={(e) => save.mutate(e.target.value || null)}
-					className="h-9 rounded-3xl border border-transparent bg-input/50 px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30">
+					className="ml-auto h-9 min-w-0 flex-1 rounded-xl border border-transparent bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 sm:max-w-xs">
 					<option value="">Not paid yet</option>
 					{members.map((member) => (
 						<option key={member.id} value={member.id}>

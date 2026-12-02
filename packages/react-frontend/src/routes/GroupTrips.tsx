@@ -31,15 +31,22 @@ function TripCard({ groupId, trip }: TripCardProps) {
 					<div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
 						<ShoppingCart aria-hidden="true" className="size-5" />
 					</div>
-					{items && (
-						<span
-							className={cn(
-								"flex h-9 w-28 shrink-0 items-center justify-center rounded-md text-xs font-semibold",
-								pendingCount ? "bg-orange-100 text-orange-800" : "bg-emerald-100 text-emerald-800"
-							)}>
-							{pendingCount ? `${pendingCount} pending` : "All priced"}
-						</span>
-					)}
+					<div className="flex flex-wrap justify-end gap-2">
+						{!trip.paidById && (
+							<span className="flex h-9 items-center justify-center rounded-md bg-orange-100 px-3 text-xs font-semibold text-orange-800">
+								Not paid yet
+							</span>
+						)}
+						{items && (pendingCount > 0 || trip.paidById) && (
+							<span
+								className={cn(
+									"flex h-9 w-28 shrink-0 items-center justify-center rounded-md text-xs font-semibold",
+									pendingCount ? "bg-orange-100 text-orange-800" : "bg-emerald-100 text-emerald-800"
+								)}>
+								{pendingCount ? `${pendingCount} pending` : "All priced"}
+							</span>
+						)}
+					</div>
 				</div>
 				<div>
 					<h2 className="font-heading text-lg font-semibold break-words">{trip.name}</h2>
