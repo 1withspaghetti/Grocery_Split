@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseResponse } from "hono/client";
 import { validator, type PopulatedItem } from "@grocery-split/validation";
-import { Minus, Plus } from "lucide-react";
+import { Minus } from "lucide-react";
+import ShareMemberPicker from "@/components/ShareMemberPicker";
+import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -29,7 +31,6 @@ function InlineItemForm({ groupId, tripId, showPrice, onCancel, item }: InlineIt
 	const [price, setPrice] = useState(item?.price?.toString() ?? "");
 	const [selectedTripId, setSelectedTripId] = useState(item?.tripId ?? tripId ?? "");
 	const [error, setError] = useState("");
-	const [showUserPicker, setShowUserPicker] = useState(false);
 	const [split, setSplit] = useState<Record<string, { selected: boolean; parts: number }>>(() =>
 		Object.fromEntries(
 			item?.wantedBy.map((share) => [share.userId, { selected: true, parts: share.parts }]) ?? []
@@ -147,47 +148,23 @@ function InlineItemForm({ groupId, tripId, showPrice, onCancel, item }: InlineIt
 						</div>
 						<fieldset className="-mx-3 bg-muted/40 px-3 py-3 sm:-mx-5 sm:px-5 sm:py-4">
 							<legend className="sr-only">Shares</legend>
-							<div className="mb-3 flex items-center justify-between gap-3">
-								<div>
-									<div className="text-sm font-semibold">Shares</div>
-									<p className="text-xs text-muted-foreground">
-										Share count sets each person's percentage.
-									</p>
-								</div>
-								<Button
-									type="button"
-									variant="outline"
-									size="icon"
-									className="size-9 shrink-0"
-									aria-label="Add user"
-									title="Add user"
-									onClick={() => setShowUserPicker(true)}
-									disabled={!unsharedMembers.length}>
-									<Plus aria-hidden="true" className="size-4" />
-								</Button>
+							<div className="mb-2">
+								<div className="text-sm font-semibold">Shares</div>
+								<p className="text-xs text-muted-foreground">
+									Share count sets each person's percentage.
+								</p>
 							</div>
-							{showUserPicker && (
-								<select
-									autoFocus
-									value=""
-									onBlur={() => setShowUserPicker(false)}
-									onChange={(event) => {
-										if (!event.target.value) return;
+							<div className="mb-2">
+								<ShareMemberPicker
+									members={unsharedMembers}
+									onAdd={(id) =>
 										setSplit((current) => ({
 											...current,
-											[event.target.value]: { selected: true, parts: 1 }
-										}));
-										setShowUserPicker(false);
-									}}
-									className="mb-3 h-10 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
-									<option value="">Choose a group member…</option>
-									{unsharedMembers.map((member) => (
-										<option key={member.id} value={member.id}>
-											{member.name}
-										</option>
-									))}
-								</select>
-							)}
+											[id]: { selected: true, parts: 1 }
+										}))
+									}
+								/>
+							</div>
 							<div className="grid gap-2">
 								{sharedMembers.map((member) => {
 									const share = split[member.id]!;
@@ -196,6 +173,7 @@ function InlineItemForm({ groupId, tripId, showPrice, onCancel, item }: InlineIt
 										<label
 											key={member.id}
 											className="flex min-w-0 w-full items-center gap-2 overflow-hidden rounded-xl bg-background px-3 py-2 text-sm shadow-sm">
+											<UserAvatar user={member} size="sm" />
 											<span className="min-w-0 flex-1 truncate">{member.name}</span>
 											<Input
 												type="number"

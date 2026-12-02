@@ -3,12 +3,14 @@ import { validator, type Item, type User } from "@grocery-split/validation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseResponse } from "hono/client";
 import { useNavigate, useParams } from "react-router";
+import { Minus } from "lucide-react";
+import ShareMemberPicker from "@/components/ShareMemberPicker";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { client } from "@/lib/client";
 import { errorMessage, itemQuery, itemSharesQuery, membersQuery } from "@/lib/queries";
-import { cn, formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/lib/utils";
 
 // Friendlier wording for the fields people can actually get wrong
 const itemFieldErrors: Partial<Record<PropertyKey, string>> = {
@@ -189,70 +191,78 @@ function ItemForm({ members, item, shares }: ItemFormProps) {
 							Split equally
 						</Button>
 					</div>
+					<div className="mb-2">
+						<ShareMemberPicker
+							members={members.filter((member) => !split[member.id].selected)}
+							onAdd={(memberId) => updateMember(memberId, { selected: true, parts: 1 })}
+						/>
+					</div>
 					<div className="overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-foreground/5">
-						<div className="grid grid-cols-[minmax(0,1fr)_3rem_4.5rem] gap-2 border-b px-3 py-2 text-xs text-muted-foreground sm:px-4">
+						<div className="grid grid-cols-[minmax(0,1fr)_3rem_4.5rem_2.25rem] gap-2 border-b px-3 py-2 text-xs text-muted-foreground sm:px-4">
 							<span>Member</span>
 							<span className="text-center">Shares</span>
 							<span className="text-right">Cost</span>
+							<span className="sr-only">Remove</span>
 						</div>
-						{members.map((member) => {
-							const { selected, parts } = split[member.id];
-							const fraction = selected && totalParts ? parts / totalParts : null;
+						{members
+							.filter((member) => split[member.id].selected)
+							.map((member) => {
+								const { selected, parts } = split[member.id];
+								const fraction = selected && totalParts ? parts / totalParts : null;
 
-							return (
-								<div
-									key={member.id}
-									className={cn(
-										"grid grid-cols-[minmax(0,1fr)_3rem_4.5rem] items-center gap-2 border-b px-3 py-3 last:border-b-0 sm:px-4",
-										!selected && "bg-muted/30"
-									)}>
-									<label className="flex min-w-0 cursor-pointer items-center gap-2">
-										<input
-											type="checkbox"
-											checked={selected}
+								return (
+									<div
+										key={member.id}
+										className="grid grid-cols-[minmax(0,1fr)_3rem_4.5rem_2.25rem] items-center gap-2 border-b px-3 py-3 last:border-b-0 sm:px-4">
+										<div className="flex min-w-0 items-center gap-2">
+											<UserAvatar user={member} size="sm" />
+											<span className="truncate text-sm font-medium" title={member.name}>
+												{member.name}
+											</span>
+										</div>
+										<Input
+											type="number"
+											min={1}
+											max={99}
+											step={1}
+											disabled={!selected}
+											value={selected ? parts : ""}
 											onChange={(event) =>
-												updateMember(member.id, { selected: event.target.checked })
+												updateMember(member.id, {
+													parts: Math.min(
+														99,
+														Math.max(1, Math.floor(Number(event.target.value)) || 1)
+													)
+												})
 											}
-											aria-label={`Split with ${member.name}`}
-											className="size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+											aria-label={`Shares for ${member.name}`}
+											aria-describedby={`${id}-shares-hint`}
+											className="h-10 rounded-lg bg-background px-1 text-center text-sm tabular-nums md:text-sm"
 										/>
-										<UserAvatar user={member} size="sm" />
-										<span className="truncate text-sm font-medium" title={member.name}>
-											{member.name}
-										</span>
-									</label>
-									<Input
-										type="number"
-										min={1}
-										max={99}
-										step={1}
-										disabled={!selected}
-										value={selected ? parts : ""}
-										onChange={(event) =>
-											updateMember(member.id, {
-												parts: Math.min(
-													99,
-													Math.max(1, Math.floor(Number(event.target.value)) || 1)
-												)
-											})
-										}
-										aria-label={`Shares for ${member.name}`}
-										aria-describedby={`${id}-shares-hint`}
-										className="h-10 rounded-lg bg-background px-1 text-center text-sm tabular-nums md:text-sm"
-									/>
-									<div className="text-right tabular-nums" aria-live="polite">
-										<p className="text-sm font-semibold">
-											{fraction !== null && priceIsValid && priceValue !== null
-												? formatPrice(priceValue * fraction)
-												: "—"}
-										</p>
-										{fraction !== null && (
-											<p className="text-xs text-muted-foreground">{Math.round(fraction * 100)}%</p>
-										)}
+										<div className="text-right tabular-nums" aria-live="polite">
+											<p className="text-sm font-semibold">
+												{fraction !== null && priceIsValid && priceValue !== null
+													? formatPrice(priceValue * fraction)
+													: "—"}
+											</p>
+											{fraction !== null && (
+												<p className="text-xs text-muted-foreground">
+													{Math.round(fraction * 100)}%
+												</p>
+											)}
+										</div>
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon"
+											className="size-9 text-muted-foreground"
+											aria-label={`Remove ${member.name}`}
+											onClick={() => updateMember(member.id, { selected: false })}>
+											<Minus aria-hidden="true" className="size-4" />
+										</Button>
 									</div>
-								</div>
-							);
-						})}
+								);
+							})}
 					</div>
 				</fieldset>
 			</div>
