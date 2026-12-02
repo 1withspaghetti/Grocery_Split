@@ -9,7 +9,7 @@ import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { client } from "@/lib/client";
-import { errorMessage, itemQuery, itemSharesQuery, membersQuery } from "@/lib/queries";
+import { errorMessage, itemQuery, membersQuery } from "@/lib/queries";
 import { formatPrice } from "@/lib/utils";
 
 // Friendlier wording for the fields people can actually get wrong
@@ -302,20 +302,19 @@ function ItemEditor({ editing = false }: { editing?: boolean }) {
 	const members = useQuery(membersQuery(groupId));
 	// The form copies these into its state when it mounts, so never start it from an old cached copy
 	const item = useQuery({ ...itemQuery(groupId, itemId), enabled: editing, gcTime: 0 });
-	const shares = useQuery({ ...itemSharesQuery(groupId, itemId), enabled: editing, gcTime: 0 });
 
-	if (members.isError || item.isError || shares.isError) {
+	if (members.isError || item.isError) {
 		return (
 			<p role="alert" className="p-4 text-sm text-destructive sm:p-6 lg:p-8">
-				{errorMessage((members.error ?? item.error ?? shares.error) as Error)}
+				{errorMessage((members.error ?? item.error) as Error)}
 			</p>
 		);
 	}
-	if (members.isPending || (editing && (item.isPending || shares.isPending))) {
+	if (members.isPending || (editing && item.isPending)) {
 		return <p className="p-4 text-sm text-muted-foreground sm:p-6 lg:p-8">Loading item…</p>;
 	}
 
-	return <ItemForm members={members.data} item={item.data} shares={shares.data} />;
+	return <ItemForm members={members.data} item={item.data} shares={item.data?.wantedBy} />;
 }
 
 export default ItemEditor;

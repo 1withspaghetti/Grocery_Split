@@ -55,12 +55,6 @@ export const itemQuery = (groupId: string, itemId: string) =>
 		queryFn: () => parseResponse(group.items[":itemId"].$get({ param: { groupId, itemId } }))
 	});
 
-export const itemSharesQuery = (groupId: string, itemId: string) =>
-	queryOptions({
-		queryKey: ["groups", groupId, "items", itemId, "shares"],
-		queryFn: () => parseResponse(group.items[":itemId"].shares.$get({ param: { groupId, itemId } }))
-	});
-
 export const transactionsQuery = (groupId: string) =>
 	queryOptions({
 		queryKey: ["groups", groupId, "transactions"],
