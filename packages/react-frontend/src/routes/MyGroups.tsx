@@ -13,8 +13,16 @@ import { parseResponse } from "hono/client";
 import { useState } from "react";
 import type { User } from "@grocery-split/validation";
 
-function GroupCard({ group }: { group: { id: string; name: string } }) {
+function GroupCard({
+	group,
+	currentUserId
+}: {
+	group: { id: string; name: string };
+	currentUserId?: string;
+}) {
 	const { data: members } = useQuery(membersQuery(group.id));
+	// You're already shown at the top of the page, so only show the other members
+	const otherMembers = members?.filter((member) => member.id !== currentUserId);
 
 	return (
 		<Link
@@ -30,7 +38,7 @@ function GroupCard({ group }: { group: { id: string; name: string } }) {
 							{group.name}
 						</h2>
 						<AvatarGroup className="mt-2">
-							{members?.map((member) => (
+							{otherMembers?.map((member) => (
 								<UserAvatar key={member.id} user={member} size="sm" />
 							))}
 						</AvatarGroup>
@@ -80,7 +88,7 @@ function MyGroups() {
 					</p>
 				)}
 				{groups?.map((group) => (
-					<GroupCard key={group.id} group={group} />
+					<GroupCard key={group.id} group={group} currentUserId={session?.user.id} />
 				))}
 				{groups?.length === 0 && !adding && (
 					<EmptyState
