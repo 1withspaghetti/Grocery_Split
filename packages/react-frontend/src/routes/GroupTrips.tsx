@@ -128,7 +128,7 @@ function GroupTrips() {
 					/>
 				)}
 			</section>
-			<AddButton label="Create a trip" onClick={() => setAdding(true)} />
+			<AddButton label="Create a trip" disabled={adding} onClick={() => setAdding(true)} />
 		</>
 	);
 }

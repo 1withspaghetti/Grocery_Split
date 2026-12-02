@@ -4,7 +4,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { parseInviteCode } from "@/lib/invite";
 
-function JoinGroupForm() {
+function JoinGroupForm({
+	code,
+	onCodeChange,
+	onNavigate
+}: {
+	code: string;
+	onCodeChange: (code: string) => void;
+	onNavigate: () => void;
+}) {
 	const navigate = useNavigate();
 	const [error, setError] = useState<string | null>(null);
 	const inputId = useId();
@@ -12,15 +20,16 @@ function JoinGroupForm() {
 
 	function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		const code = parseInviteCode(String(new FormData(event.currentTarget).get("code") ?? ""));
+		const parsedCode = parseInviteCode(code);
 
-		if (!code) {
+		if (!parsedCode) {
 			setError("Invite codes are up to 16 letters and numbers.");
 			return;
 		}
 
 		// The invite page handles joining, so codes and shared links go through the same place
-		navigate(generatePath("/invite/:code", { code }));
+		onNavigate();
+		navigate(generatePath("/invite/:code", { code: parsedCode }));
 	}
 
 	return (
@@ -31,6 +40,8 @@ function JoinGroupForm() {
 			<Input
 				id={inputId}
 				name="code"
+				value={code}
+				onChange={(event) => onCodeChange(event.target.value)}
 				placeholder="Invite code"
 				className="h-11 rounded-xl"
 				autoComplete="off"
@@ -44,7 +55,9 @@ function JoinGroupForm() {
 					{error}
 				</p>
 			)}
-			<Button type="submit">Join group</Button>
+			<Button data-editor-action type="submit">
+				Join group
+			</Button>
 		</form>
 	);
 }

@@ -91,7 +91,7 @@ function MyGroups() {
 				)}
 			</section>
 
-			<AddButton label="Create a group" onClick={() => setAdding(true)} />
+			<AddButton label="Create a group" disabled={adding} onClick={() => setAdding(true)} />
 		</main>
 	);
 }

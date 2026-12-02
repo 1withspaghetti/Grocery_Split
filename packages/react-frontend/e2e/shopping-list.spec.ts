@@ -23,15 +23,41 @@ test.describe("group shopping list", () => {
 	test("protects an open list draft from view and sort changes", async ({ page }) => {
 		await page.getByRole("button", { name: "Add an item" }).click();
 		await page.getByRole("textbox", { name: "Name", exact: true }).fill("Draft item");
-		await expect(page.getByRole("button", { name: "List view" })).toBeDisabled();
-		await expect(page.getByRole("button", { name: "Table view" })).toBeDisabled();
-		await expect(page.getByLabel("Sort by")).toBeDisabled();
+		await page.getByRole("button", { name: "Table view" }).click();
+		await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
+		await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveAttribute(
+			"data-editor-highlight",
+			""
+		);
 		await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(
 			"Draft item"
 		);
 		await page.getByRole("button", { name: "Cancel", exact: true }).click();
 		await expect(page.getByRole("button", { name: "Table view" })).toBeEnabled();
 		await expect(page.getByLabel("Sort by")).toBeEnabled();
+	});
+
+	test("outside clicks dismiss clean drafts but preserve dirty drafts", async ({ page }) => {
+		const row = page.getByRole("button", { name: "Edit Orange Chicken" });
+		await page.getByRole("button", { name: "Add an item" }).click();
+		await row.click();
+		await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveCount(0);
+		await row.click();
+		const name = page.getByRole("textbox", { name: "Name", exact: true });
+		await name.fill("Changed");
+		await page.getByRole("button", { name: "Table view" }).click();
+		await expect(name).toHaveValue("Changed");
+		await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveAttribute(
+			"data-editor-highlight",
+			""
+		);
+		await name.fill("Orange Chicken");
+		await page.getByRole("button", { name: "Table view" }).click();
+		await expect(name).toHaveCount(0);
+		await expect(page.getByRole("button", { name: "List view" })).toHaveAttribute(
+			"aria-pressed",
+			"true"
+		);
 	});
 
 	test("adds an item shared with a roommate", async ({ page }) => {
@@ -207,7 +233,7 @@ test.describe("group shopping list", () => {
 	test("allows table view on an empty trip", async ({ page }) => {
 		await page.getByRole("link", { name: "Trips", exact: true }).click();
 		await page.getByRole("button", { name: "Create a trip" }).click();
-		await page.getByLabel("Trip name").fill("Empty Test Trip");
+		await page.getByRole("textbox", { name: "Trip name" }).fill("Empty Test Trip");
 		await page.getByRole("button", { name: "Add", exact: true }).click();
 		await page.getByRole("link", { name: /Empty Test Trip/ }).click();
 		await page.getByRole("button", { name: "Table view" }).click();

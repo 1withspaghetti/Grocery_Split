@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { client } from "@/lib/client";
 import { errorMessage, membersQuery, tripsQuery } from "@/lib/queries";
+import { useEditorGuard } from "@/hooks/useEditorGuard";
 
 interface InlineItemFormProps {
 	groupId: string;
@@ -82,6 +83,21 @@ function InlineItemForm({ groupId, tripId, onCancel, item }: InlineItemFormProps
 		},
 		onError: (reason) => setError(errorMessage(reason))
 	});
+	const currentShares = Object.entries(split)
+		.filter(([, share]) => share.selected)
+		.map(([id, share]) => [id, share.parts])
+		.sort(([a], [b]) => String(a).localeCompare(String(b)));
+	const initialShares = (item?.wantedBy ?? [])
+		.map((share) => [share.userId, share.parts])
+		.sort(([a], [b]) => String(a).localeCompare(String(b)));
+	const dirty =
+		name !== (item?.name ?? "") ||
+		quantity !== (item?.quantity ?? "") ||
+		price !== (item?.price?.toString() ?? "") ||
+		notes !== (item?.notes ?? "") ||
+		selectedTripId !== (item?.tripId ?? tripId ?? "") ||
+		JSON.stringify(currentShares) !== JSON.stringify(initialShares);
+	const { announcement } = useEditorGuard(true, dirty, save.isPending, onCancel);
 
 	function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -102,10 +118,17 @@ function InlineItemForm({ groupId, tripId, onCancel, item }: InlineItemFormProps
 	}
 
 	return (
-		<TableRow className="border-0 hover:bg-transparent">
+		<TableRow data-active-editor className="border-0 hover:bg-transparent">
 			<TableCell colSpan={3} className="p-2 sm:p-3">
-				<Card className="gap-0 overflow-hidden rounded-2xl p-0 shadow-sm ring-1 ring-foreground/10">
+				<Card
+					role="dialog"
+					aria-modal="true"
+					aria-label={editing ? `Edit ${item.name}` : "Add an item"}
+					className="gap-0 overflow-hidden rounded-2xl p-0 shadow-sm ring-1 ring-foreground/10">
 					<form className="flex flex-col gap-3 p-3 sm:gap-4 sm:p-5" onSubmit={submit}>
+						<span className="sr-only" role="status">
+							{announcement}
+						</span>
 						<div className="flex flex-col gap-1.5">
 							<label htmlFor="inline-item-name" className="text-sm font-semibold">
 								Name
@@ -113,6 +136,7 @@ function InlineItemForm({ groupId, tripId, onCancel, item }: InlineItemFormProps
 							<Input
 								id="inline-item-name"
 								ref={input}
+								disabled={save.isPending}
 								value={name}
 								onChange={(event) => setName(event.target.value)}
 								placeholder="Oat milk"
@@ -126,6 +150,7 @@ function InlineItemForm({ groupId, tripId, onCancel, item }: InlineItemFormProps
 							</label>
 							<Input
 								id="inline-item-quantity"
+								disabled={save.isPending}
 								value={quantity}
 								onChange={(event) => setQuantity(event.target.value)}
 								placeholder="2 cartons"
@@ -139,10 +164,10 @@ function InlineItemForm({ groupId, tripId, onCancel, item }: InlineItemFormProps
 							</label>
 							<Input
 								id="inline-item-price"
+								disabled={save.isPending}
 								value={price}
 								onChange={(event) => setPrice(event.target.value)}
 								inputMode="decimal"
-								placeholder="Pending"
 								className="h-11 rounded-xl"
 							/>
 						</div>
@@ -152,13 +177,16 @@ function InlineItemForm({ groupId, tripId, onCancel, item }: InlineItemFormProps
 							</label>
 							<Input
 								id="inline-item-notes"
+								disabled={save.isPending}
 								value={notes}
 								onChange={(event) => setNotes(event.target.value)}
 								maxLength={1024}
 								className="h-11 rounded-xl"
 							/>
 						</div>
-						<fieldset className="-mx-3 bg-muted/40 px-3 py-3 sm:-mx-5 sm:px-5 sm:py-4">
+						<fieldset
+							disabled={save.isPending}
+							className="-mx-3 bg-muted/40 px-3 py-3 sm:-mx-5 sm:px-5 sm:py-4">
 							<legend className="sr-only">Shares</legend>
 							<div className="mb-2">
 								<div className="text-sm font-semibold">Shares</div>
@@ -243,6 +271,7 @@ function InlineItemForm({ groupId, tripId, onCancel, item }: InlineItemFormProps
 							</label>
 							<select
 								id="inline-item-trip"
+								disabled={save.isPending}
 								value={selectedTripId}
 								onChange={(event) => setSelectedTripId(event.target.value)}
 								className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -255,10 +284,15 @@ function InlineItemForm({ groupId, tripId, onCancel, item }: InlineItemFormProps
 							</select>
 						</div>
 						<div className="flex justify-center gap-2 pt-1">
-							<Button type="button" variant="ghost" onClick={onCancel} disabled={save.isPending}>
+							<Button
+								data-editor-action
+								type="button"
+								variant="ghost"
+								onClick={onCancel}
+								disabled={save.isPending}>
 								Cancel
 							</Button>
-							<Button type="submit" disabled={save.isPending}>
+							<Button data-editor-action type="submit" disabled={save.isPending}>
 								{save.isPending ? (editing ? "Saving…" : "Adding…") : editing ? "Save" : "Add"}
 							</Button>
 						</div>

@@ -3,6 +3,7 @@ import JoinGroupForm from "@/components/JoinGroupForm";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useEditorGuard } from "@/hooks/useEditorGuard";
 
 interface GroupFormProps {
 	onCreate: (name: string) => void;
@@ -13,8 +14,15 @@ interface GroupFormProps {
 
 function GroupForm({ onCreate, onCancel, isPending, error }: GroupFormProps) {
 	const [name, setName] = useState("");
+	const [code, setCode] = useState("");
 	const [mode, setMode] = useState<"create" | "join">("create");
 	const inputId = useId();
+	const { announcement, permitNavigation } = useEditorGuard(
+		true,
+		!!name || !!code,
+		isPending,
+		onCancel
+	);
 
 	function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -22,7 +30,15 @@ function GroupForm({ onCreate, onCancel, isPending, error }: GroupFormProps) {
 	}
 
 	return (
-		<Card className="gap-4 rounded-2xl p-3 shadow-sm sm:p-4">
+		<Card
+			data-active-editor
+			role="dialog"
+			aria-modal="true"
+			aria-label="Create or join a group"
+			className="gap-4 rounded-2xl p-3 shadow-sm sm:p-4">
+			<span className="sr-only" role="status">
+				{announcement}
+			</span>
 			<div role="group" aria-label="Group action" className="flex rounded-xl bg-muted p-1">
 				<Button
 					type="button"
@@ -61,14 +77,15 @@ function GroupForm({ onCreate, onCancel, isPending, error }: GroupFormProps) {
 							{error}
 						</p>
 					)}
-					<Button type="submit" disabled={isPending || !name.trim()}>
+					<Button data-editor-action type="submit" disabled={isPending || !name.trim()}>
 						{isPending ? "Creating…" : "Create group"}
 					</Button>
 				</form>
 			) : (
-				<JoinGroupForm />
+				<JoinGroupForm code={code} onCodeChange={setCode} onNavigate={permitNavigation} />
 			)}
 			<Button
+				data-editor-action
 				type="button"
 				variant="ghost"
 				onClick={onCancel}

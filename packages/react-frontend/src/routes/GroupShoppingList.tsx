@@ -62,7 +62,6 @@ function GroupShoppingList() {
 								type="button"
 								aria-label={`${mode === "list" ? "List" : "Table"} view`}
 								aria-pressed={mode === view}
-								disabled={editor !== null}
 								onClick={() => {
 									setView(mode);
 									setEditor(null);
@@ -73,12 +72,7 @@ function GroupShoppingList() {
 							</button>
 						))}
 					</div>
-					<ItemSortSelect
-						value={sort}
-						onChange={setSort}
-						showPrice={showPrice}
-						disabled={editor !== null}
-					/>
+					<ItemSortSelect value={sort} onChange={setSort} showPrice={showPrice} />
 				</div>
 			)}
 			{!items.isLoading ? (
@@ -130,9 +124,7 @@ function GroupShoppingList() {
 					<h3 className="text-lg font-semibold">Loading...</h3>
 				</Card>
 			)}
-			{!(view === "table" && editor !== null) && (
-				<AddButton label="Add an item" onClick={() => setEditor("new")} />
-			)}
+			<AddButton label="Add an item" disabled={editor !== null} onClick={() => setEditor("new")} />
 		</section>
 	);
 }

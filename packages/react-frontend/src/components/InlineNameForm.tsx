@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useEditorGuard } from "@/hooks/useEditorGuard";
 
 interface InlineNameFormProps {
 	placeholder: string;
@@ -20,6 +21,7 @@ function InlineNameForm({
 }: InlineNameFormProps) {
 	const [name, setName] = useState("");
 	const input = useRef<HTMLInputElement>(null);
+	const { announcement } = useEditorGuard(true, !!name, isPending, onCancel);
 
 	useEffect(() => input.current?.focus(), []);
 
@@ -29,10 +31,19 @@ function InlineNameForm({
 	}
 
 	return (
-		<Card className="rounded-2xl p-3 shadow-sm sm:p-4">
+		<Card
+			data-active-editor
+			role="dialog"
+			aria-modal="true"
+			aria-label={placeholder}
+			className="rounded-2xl p-3 shadow-sm sm:p-4">
+			<span className="sr-only" role="status">
+				{announcement}
+			</span>
 			<form className="flex flex-col gap-3" onSubmit={submit}>
 				<Input
 					ref={input}
+					disabled={isPending}
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 					placeholder={placeholder}
@@ -41,10 +52,15 @@ function InlineNameForm({
 					className="h-11 flex-1 rounded-xl"
 				/>
 				<div className="flex justify-center gap-2">
-					<Button type="button" variant="ghost" onClick={onCancel} disabled={isPending}>
+					<Button
+						data-editor-action
+						type="button"
+						variant="ghost"
+						onClick={onCancel}
+						disabled={isPending}>
 						Cancel
 					</Button>
-					<Button type="submit" disabled={isPending || !name.trim()}>
+					<Button data-editor-action type="submit" disabled={isPending || !name.trim()}>
 						{isPending ? "Adding…" : "Add"}
 					</Button>
 				</div>

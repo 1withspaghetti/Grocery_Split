@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/table";
 import { client } from "@/lib/client";
 import { errorMessage, membersQuery, tripsQuery } from "@/lib/queries";
+import { useEditorGuard } from "@/hooks/useEditorGuard";
 
 type Draft = {
 	name: string;
@@ -35,6 +36,17 @@ function makeDraft(item?: PopulatedItem, tripId?: string): Draft {
 		tripId: item?.tripId ?? tripId ?? "",
 		shares: Object.fromEntries(item?.wantedBy.map((s) => [s.userId, s.parts]) ?? [])
 	};
+}
+function sameDraft(a: Draft, b: Draft) {
+	return (
+		a.name === b.name &&
+		a.quantity === b.quantity &&
+		a.price === b.price &&
+		a.notes === b.notes &&
+		a.tripId === b.tripId &&
+		JSON.stringify(Object.entries(a.shares).sort(([x], [y]) => x.localeCompare(y))) ===
+			JSON.stringify(Object.entries(b.shares).sort(([x], [y]) => x.localeCompare(y)))
+	);
 }
 function ShareAvatars({ members }: { members: User[] }) {
 	return (
@@ -70,9 +82,11 @@ export default function ShoppingTable({
 	const [draft, setDraft] = useState<Draft>(() => makeDraft(undefined, tripId));
 	const [error, setError] = useState("");
 	const savedId = useRef<string | undefined>(undefined);
+	const [initialDraft, setInitialDraft] = useState(() => makeDraft(undefined, tripId));
 	const active = adding ? "new" : (editingItemId ?? null);
 	function startEdit(item: PopulatedItem) {
 		savedId.current = item.id;
+		setInitialDraft(makeDraft(item));
 		setDraft(makeDraft(item));
 		setError("");
 		onEdit(item.id);
@@ -81,6 +95,7 @@ export default function ShoppingTable({
 		setError("");
 		savedId.current = undefined;
 		setDraft(makeDraft(undefined, tripId));
+		setInitialDraft(makeDraft(undefined, tripId));
 		onDone();
 	}
 	function update(patch: Partial<Draft>) {
@@ -120,6 +135,12 @@ export default function ShoppingTable({
 		},
 		onError: (reason) => setError(errorMessage(reason))
 	});
+	const { announcement } = useEditorGuard(
+		active !== null,
+		!sameDraft(draft, initialDraft),
+		save.isPending,
+		cancel
+	);
 	function submit() {
 		if (!draft.name.trim()) {
 			setError("Enter an item name.");
@@ -155,13 +176,15 @@ export default function ShoppingTable({
 		const selected = isActive
 			? (members.data ?? []).filter((member) => rowDraft.shares[member.id] !== undefined)
 			: (item?.wantedBy.map((share) => share.user) ?? []);
-		const disabled = save.isPending || (active !== null && !isActive);
+		const disabled = save.isPending;
 		function activate() {
 			if (item && !isActive && active === null) startEdit(item);
 		}
 		return (
 			<Fragment>
-				<TableRow className={isActive ? "bg-muted/30" : undefined}>
+				<TableRow
+					data-active-editor={isActive ? "" : undefined}
+					className={isActive ? "bg-muted/30" : undefined}>
 					<TableCell>
 						<Input
 							aria-label={`Name for ${label}`}
@@ -192,7 +215,6 @@ export default function ShoppingTable({
 							onChange={(e) => update({ price: e.target.value })}
 							disabled={disabled}
 							inputMode="decimal"
-							placeholder="Pending"
 							className="w-28"
 						/>
 					</TableCell>
@@ -236,7 +258,9 @@ export default function ShoppingTable({
 							</Popover.Trigger>
 							<Popover.Portal>
 								<Popover.Positioner sideOffset={6} className="z-50">
-									<Popover.Popup className="w-64 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
+									<Popover.Popup
+										data-active-editor
+										className="w-64 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
 										<Popover.Title className="mb-3 text-sm font-semibold">
 											Members and shares
 										</Popover.Title>
@@ -283,17 +307,29 @@ export default function ShoppingTable({
 					</TableCell>
 				</TableRow>
 				{isActive && (
-					<TableRow className="border-0 hover:bg-transparent">
+					<TableRow data-active-editor className="border-0 hover:bg-transparent">
 						<TableCell colSpan={6} className="p-0">
 							<div
 								role="group"
 								aria-label={`Editing ${active === "new" ? "new item" : (items.find((item) => item.id === active)?.name ?? "item")}`}
 								className="sticky left-0 flex w-[100cqw] max-w-full flex-col items-center gap-2 bg-background p-3">
+								<span className="sr-only" role="status">
+									{announcement}
+								</span>
 								<div className="flex justify-center gap-2">
-									<Button type="button" variant="ghost" onClick={cancel} disabled={save.isPending}>
+									<Button
+										data-editor-action
+										type="button"
+										variant="ghost"
+										onClick={cancel}
+										disabled={save.isPending}>
 										Cancel
 									</Button>
-									<Button type="button" onClick={submit} disabled={save.isPending}>
+									<Button
+										data-editor-action
+										type="button"
+										onClick={submit}
+										disabled={save.isPending}>
 										{save.isPending ? "Saving…" : "Save"}
 									</Button>
 								</div>
