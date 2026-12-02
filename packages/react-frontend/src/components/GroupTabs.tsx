@@ -1,15 +1,7 @@
 import { generatePath, Link, NavLink, Outlet, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ListChecks, Settings, ShoppingCart, UserPlus, Wallet } from "lucide-react";
+import { ChevronLeft, ListChecks, Settings, ShoppingCart, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger
-} from "@/components/ui/dialog";
 import { usePageHandle } from "@/components/AppLayout";
 import { groupQuery, tripQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -68,20 +60,6 @@ function GroupTabs() {
 						<h1 className="font-heading text-xl font-bold break-words sm:text-2xl">{group.name}</h1>
 						{subtitle && <p className="text-sm break-words text-muted-foreground">{subtitle}</p>}
 					</div>
-					<Dialog>
-						<DialogTrigger render={<Button variant="outline" className="h-11 rounded-xl" />}>
-							<UserPlus aria-hidden="true" className="size-4" />
-							Invite
-						</DialogTrigger>
-						<DialogContent>
-							<DialogHeader>
-								<DialogTitle>Invite to {group.name}</DialogTitle>
-								<DialogDescription>
-									Sharing group invitations isn't available yet.
-								</DialogDescription>
-							</DialogHeader>
-						</DialogContent>
-					</Dialog>
 					<Button
 						variant="ghost"
 						size="icon"

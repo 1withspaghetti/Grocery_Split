@@ -111,6 +111,28 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 				</form>
 			</Card>
 
+			<Card className="gap-3 rounded-2xl p-4 shadow-sm sm:p-5">
+				<h2 className="font-heading text-base font-semibold">Invite members</h2>
+				<p className="text-sm text-muted-foreground">
+					Generate an invite code to share with someone joining this group.
+				</p>
+				<div className="flex gap-2">
+					<Input
+						aria-label="Invite code"
+						placeholder="No code generated"
+						readOnly
+						className="h-11 rounded-xl"
+					/>
+					<Button type="button" variant="outline" disabled className="h-11 rounded-xl">
+						Copy code
+					</Button>
+				</div>
+				<Button type="button" disabled className="h-11 w-full rounded-xl font-semibold">
+					Generate code
+				</Button>
+				<p className="text-sm text-muted-foreground">Invite codes aren't available yet.</p>
+			</Card>
+
 			<Card className="gap-0 rounded-2xl p-4 shadow-sm sm:p-5">
 				<form onSubmit={handleTransfer} className="flex flex-col gap-3">
 					<fieldset disabled={!isOwner} className="flex flex-col gap-3">
