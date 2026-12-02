@@ -1,9 +1,13 @@
+import { useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
 import { ArrowRight, Wallet } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { UserAvatar } from "@/components/ui/avatar";
 import EmptyState from "@/components/EmptyState";
+import LogPaymentForm from "@/components/LogPaymentForm";
+import { Button } from "@/components/ui/button";
+import { authClient } from "@/lib/client";
 import { calculateBalances } from "@/lib/balances";
 import {
 	errorMessage,
@@ -16,6 +20,9 @@ import { cn, formatPrice } from "@/lib/utils";
 
 function GroupBalances() {
 	const { groupId = "" } = useParams();
+	const { data: session } = authClient.useSession();
+	// The debt ("fromId-toId") whose payment form is open
+	const [paying, setPaying] = useState<string | null>(null);
 	const trips = useQuery(tripsQuery(groupId));
 	const members = useQuery(membersQuery(groupId));
 	const transactions = useQuery(transactionsQuery(groupId));
@@ -69,21 +76,49 @@ function GroupBalances() {
 					{debts.map((debt) => {
 						const from = memberById.get(debt.fromId);
 						const to = memberById.get(debt.toId);
+						const key = `${debt.fromId}-${debt.toId}`;
+						// Only the person who owes can log that they paid
+						const canPay = debt.fromId === session?.user.id;
 						return (
-							<li key={`${debt.fromId}-${debt.toId}`}>
-								<Card className="flex-row items-center gap-3 rounded-2xl p-3 shadow-sm sm:p-4">
-									{from && <UserAvatar user={from} size="sm" />}
-									<p className="min-w-0 flex-1 text-sm">
-										<span className="font-semibold">{from?.name ?? "Former member"}</span> owes{" "}
-										<span className="font-semibold">{to?.name ?? "Former member"}</span>
-									</p>
-									<ArrowRight
-										aria-hidden="true"
-										className="size-4 shrink-0 text-muted-foreground"
-									/>
-									<p className="font-heading text-base font-bold tabular-nums">
-										{formatPrice(debt.amount)}
-									</p>
+							<li key={key}>
+								<Card className="gap-0 rounded-2xl p-3 shadow-sm sm:p-4">
+									<div className="flex items-center gap-3">
+										{from && <UserAvatar user={from} size="sm" />}
+										<p className="min-w-0 flex-1 text-sm">
+											<span className="font-semibold">{from?.name ?? "Former member"}</span> owes{" "}
+											<span className="font-semibold">{to?.name ?? "Former member"}</span>
+										</p>
+										<ArrowRight
+											aria-hidden="true"
+											className="size-4 shrink-0 text-muted-foreground"
+										/>
+										<p className="font-heading text-base font-bold tabular-nums">
+											{formatPrice(debt.amount)}
+										</p>
+									</div>
+									{canPay && paying !== key && (
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											onClick={() => setPaying(key)}
+											aria-label={`Mark as paid to ${to?.name ?? "Former member"}`}
+											className="mt-3 self-end rounded-xl">
+											Mark as paid
+										</Button>
+									)}
+									{canPay && paying === key && (
+										<div className="mt-3">
+											<LogPaymentForm
+												groupId={groupId}
+												fromId={debt.fromId}
+												toId={debt.toId}
+												toName={to?.name ?? "Former member"}
+												owed={debt.amount}
+												onDone={() => setPaying(null)}
+											/>
+										</div>
+									)}
 								</Card>
 							</li>
 						);
