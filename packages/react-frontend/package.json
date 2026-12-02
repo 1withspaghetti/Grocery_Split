@@ -9,6 +9,7 @@
 		"lint": "eslint .",
 		"format": "prettier --write --ignore-unknown .",
 		"preview": "vite preview",
+		"prepare-test": "playwright install --with-deps",
 		"test": "playwright test",
 		"test:headed": "playwright test --headed",
 		"test:ui": "playwright test --ui",
