@@ -5,8 +5,7 @@ import { Link } from "react-router";
 import { ChevronRight, Users } from "lucide-react";
 import AddButton from "@/components/AddButton";
 import EmptyState from "@/components/EmptyState";
-import InlineNameForm from "@/components/InlineNameForm";
-import JoinGroupDialog from "@/components/JoinGroupDialog";
+import GroupForm from "@/components/GroupForm";
 import { authClient } from "@/lib/client";
 import { errorMessage, groupsQuery, membersQuery } from "@/lib/queries";
 import { client } from "@/lib/client";
@@ -61,17 +60,13 @@ function MyGroups() {
 			<header className="flex items-center justify-between gap-4">
 				<div>
 					<h1 className="font-heading text-xl font-bold sm:text-2xl">My Groups</h1>
-					<p className="mt-1 text-xs font-medium text-muted-foreground">
-						Have a code? <JoinGroupDialog />
-					</p>
 				</div>
 				{session && <UserAvatar user={session.user as User} />}
 			</header>
 
 			<section aria-label="Your groups" className="grid grid-cols-1 gap-3 sm:gap-4">
 				{adding && (
-					<InlineNameForm
-						placeholder="Group name"
+					<GroupForm
 						onCreate={create.mutate}
 						onCancel={() => setAdding(false)}
 						isPending={create.isPending}

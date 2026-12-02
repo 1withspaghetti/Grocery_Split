@@ -21,13 +21,29 @@ test.describe("my groups", () => {
 		await expect(groups.getByRole("heading", { name: "Bunch of Friends" })).toHaveCount(0);
 	});
 
+	test("switches between creating and joining a group", async ({ page, signInAs }) => {
+		await signInAs(users.jake.id);
+		await page.goto("/groups");
+		await page.getByRole("button", { name: "Create a group" }).click();
+
+		const choices = page.getByRole("group", { name: "Group action" });
+		await expect(page.getByRole("textbox", { name: "Group name" })).toBeVisible();
+		await choices.getByRole("button", { name: "Join group" }).click();
+		await expect(page.getByRole("textbox", { name: "Invite code" })).toBeVisible();
+		await expect(page.getByRole("textbox", { name: "Group name" })).toHaveCount(0);
+		await choices.getByRole("button", { name: "Create group" }).click();
+		await expect(page.getByRole("textbox", { name: "Group name" })).toBeVisible();
+		await page.getByRole("button", { name: "Cancel" }).click();
+		await expect(choices).toHaveCount(0);
+	});
+
 	test("creates a group that is still there after a refresh", async ({ page, signInAs }) => {
 		await signInAs(users.marilyn.id);
 		await page.goto("/groups");
 
 		await page.getByRole("button", { name: "Create a group" }).click();
 		await page.getByRole("textbox", { name: "Group name" }).fill("Dorm Room 12");
-		await page.getByRole("button", { name: "Add", exact: true }).click();
+		await page.locator("form").getByRole("button", { name: "Create group", exact: true }).click();
 
 		const groups = page.getByRole("region", { name: "Your groups" });
 		await expect(groups.getByRole("heading", { name: "Dorm Room 12" })).toBeVisible();
