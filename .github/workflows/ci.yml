@@ -6,7 +6,7 @@ on:
   workflow_dispatch: 
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
 
     steps:
@@ -22,12 +22,21 @@ jobs:
       - name: Install dependencies
         run: pnpm ci
 
-      - name: Install Playwright Browsers
-        run: pnpm run --filter "./packages/react-frontend" prepare-test
+      - name: Prettier Check
+        run: pnpm run --filter "./packages/**" format-check
+      
+      - name: ESLint Check
+        run: pnpm run --filter "./packages/**" lint
 
-      - name: Run tests
-        run: pnpm test
+      - name: Run API tests
+        run: pnpm run --filter "./packages/api" test
         env:
           BETTER_AUTH_SECRET: "dummy_value"
           GOOGLE_CLIENT_ID: "dummy_value"
           GOOGLE_CLIENT_SECRET: "dummy_value"
+
+      - name: Install Playwright Browsers
+        run: pnpm run --filter "./packages/react-frontend" prepare-test
+
+      - name: Run Playwright tests
+        run: pnpm run --filter "./packages/react-frontend" test

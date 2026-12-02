@@ -8,6 +8,7 @@
 		"build": "tsc -b && vite build",
 		"lint": "eslint .",
 		"format": "prettier --write --ignore-unknown .",
+		"format-check": "prettier --check --ignore-unknown .",
 		"preview": "vite preview",
 		"prepare-test": "playwright install --with-deps",
 		"test": "playwright test",
