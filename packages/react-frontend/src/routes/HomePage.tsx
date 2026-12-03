@@ -1,12 +1,27 @@
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/client";
+import { useSearchParams } from "react-router";
 
 function HomePage() {
-	const signIn = async () =>
+	const [searchParams] = useSearchParams();
+
+	const signIn = async () => {
+		let callbackURL = new URL("/groups", import.meta.env.VITE_FRONTEND_BASE).toString();
+		if (searchParams.has("to"))
+			try {
+				callbackURL = new URL(
+					searchParams.get("to")!,
+					import.meta.env.VITE_FRONTEND_BASE
+				).toString();
+			} catch (err) {
+				console.error(err);
+			}
+
 		authClient.signIn.social({
 			provider: "google",
-			callbackURL: new URL("/groups", import.meta.env.VITE_FRONTEND_BASE).toString()
+			callbackURL
 		});
+	};
 
 	return (
 		<main className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background p-5">
