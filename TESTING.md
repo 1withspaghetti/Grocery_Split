@@ -151,6 +151,11 @@ Browser tests using **Playwright** (Chromium). They open the real React app in a
 - A user adds an item, picks a roommate to share it with, and sees it in the list (still there after a refresh).
 - A user tries to add an item that nobody is sharing, sees the error message, and the item is not saved.
 
+**#147 - As a roommate, I want debts that go around in a circle to cancel out, so the group settles up with the fewest payments.** (`e2e/balances.spec.ts`)
+- Jake owes Marilyn, Marilyn owes Conner and Conner owes Jake $10 each: nobody's total changes, no new payments show up, and the page says the debts were simplified.
+- An uneven circle (Marilyn owes Jake $10, Conner owes Marilyn $5, Jake owes Conner $2) shows at most two payments, and once Conner logs every payment the page tells him to make, he's settled up.
+- These tests add their own trips, items and payments to Apartment 4B through the API, compare the Balances page to what it showed before, and delete everything they added afterwards.
+
 ### How signing in works
 
 The app only supports Google sign in, which a test can't automate. Instead, the tests use a test-only API route, `POST /api/test/login` (`packages/api/src/routes/testing.ts`). It uses better-auth's `testUtils` plugin (the same one the API tests use for `getAuthHeaders`) to create a real session for a seeded user and returns its cookie, which the test gives to the browser (`signInAs` in `e2e/fixtures.ts`).
