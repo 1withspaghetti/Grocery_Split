@@ -89,7 +89,7 @@ const transactions = new Hono<AppEnv<true>>()
 	.patch(
 		"/:transactionId",
 		validateGroupAndTransactionParam,
-		zValidator("json", validator.transaction),
+		zValidator("json", validator.transaction.partial()),
 		async (c) => {
 			const data = c.req.valid("json");
 

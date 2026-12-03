@@ -65,20 +65,25 @@ const trips = new Hono<AppEnv<true>>()
 	})
 
 	// Updating trip
-	.patch("/:tripId", validateGroupAndTripParam, zValidator("json", validator.trip), async (c) => {
-		const data = c.req.valid("json");
+	.patch(
+		"/:tripId",
+		validateGroupAndTripParam,
+		zValidator("json", validator.trip.partial()),
+		async (c) => {
+			const data = c.req.valid("json");
 
-		await validatePaidById(c.var.groupId, data.paidById);
+			await validatePaidById(c.var.groupId, data.paidById);
 
-		// Update the actual trip
-		const res = await db
-			.update(schema.trip)
-			.set(data)
-			.where(eq(schema.trip.id, c.var.tripId))
-			.returning();
+			// Update the actual trip
+			const res = await db
+				.update(schema.trip)
+				.set(data)
+				.where(eq(schema.trip.id, c.var.tripId))
+				.returning();
 
-		return c.json(firstOrNotFound(res) as Trip);
-	})
+			return c.json(firstOrNotFound(res) as Trip);
+		}
+	)
 
 	// Unassign items before deleting the trip so they remain on the main shopping list.
 	.delete("/:tripId", validateGroupAndTripParam, async (c) => {

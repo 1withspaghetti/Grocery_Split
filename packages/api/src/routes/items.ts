@@ -132,22 +132,26 @@ const items = new Hono<AppEnv<true>>()
 	})
 
 	// Update an item's fields.
-	.patch("/:itemId", validateGroupAndItemParam, zValidator("json", validator.item), async (c) => {
-		const { tripId, ...data } = c.req.valid("json");
+	.patch(
+		"/:itemId",
+		validateGroupAndItemParam,
+		zValidator("json", validator.item.partial()),
+		async (c) => {
+			const { tripId, ...data } = c.req.valid("json");
 
-		await validateTripId(c.var.groupId, tripId);
+			await validateTripId(c.var.groupId, tripId);
 
-		const res = await db
-			.update(schema.item)
-			.set({
-				...data,
-				...(tripId !== undefined ? { tripId } : {})
-			})
-			.where(eq(schema.item.id, c.var.itemId))
-			.returning();
+			const res = await db
+				.update(schema.item)
+				.set({
+					...data
+				})
+				.where(eq(schema.item.id, c.var.itemId))
+				.returning();
 
-		return c.json(firstOrNotFound(res, "Item Not Found") as Item);
-	})
+			return c.json(firstOrNotFound(res, "Item Not Found") as Item);
+		}
+	)
 
 	// Replace the complete weighted split for an item.
 	.put(
