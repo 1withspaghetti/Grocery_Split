@@ -156,7 +156,12 @@ function GroupBalances() {
 			</ul>
 
 			<h2 className="font-heading text-lg font-semibold">Payment history</h2>
-			<PaymentHistory transactions={transactions.data ?? []} memberById={memberById} />
+			<PaymentHistory
+				groupId={groupId}
+				transactions={transactions.data ?? []}
+				memberById={memberById}
+				currentUserId={session?.user.id}
+			/>
 		</section>
 	);
 }
