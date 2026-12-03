@@ -78,18 +78,25 @@ const group = new Hono<AppEnv<true>>()
 	})
 
 	// Updating group
-	.patch("/:groupId", validateGroupParam, zValidator("json", validator.group), async (c) => {
-		const data = c.req.valid("json");
+	.patch(
+		"/:groupId",
+		validateGroupParam,
+		zValidator("json", validator.group.partial()),
+		async (c) => {
+			const data = c.req.valid("json");
+			if (Object.keys(data).length == 0)
+				throw new HTTPException(400, { message: "Nothing to update" });
 
-		// Update the actual group
-		const res = await db
-			.update(schema.group)
-			.set(data)
-			.where(eq(schema.group.id, c.var.groupId))
-			.returning();
+			// Update the actual group
+			const res = await db
+				.update(schema.group)
+				.set(data)
+				.where(eq(schema.group.id, c.var.groupId))
+				.returning();
 
-		return c.json(firstOrNotFound(res) as Group);
-	})
+			return c.json(firstOrNotFound(res) as Group);
+		}
+	)
 
 	// Updating group owner (can only be done by the existing group owner)
 	.patch(

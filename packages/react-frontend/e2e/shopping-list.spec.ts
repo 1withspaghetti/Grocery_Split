@@ -85,6 +85,119 @@ test.describe("group shopping list", () => {
 		await expect(list.getByRole("button", { name: "Edit Oat Milk" })).toBeVisible();
 	});
 
+	test("preserves a concurrent table edit when saving another field in list view", async ({
+		page,
+		context
+	}) => {
+		await page.getByRole("button", { name: "Edit Orange Chicken" }).click();
+		await page.getByRole("textbox", { name: "Quantity", exact: true }).fill("concurrent quantity");
+
+		const other = await context.newPage();
+		await other.goto(`/groups/${apartment4B.id}/list`);
+		await other.getByRole("button", { name: "Table view" }).click();
+		await other.getByLabel("Notes for Orange Chicken").fill("concurrent note");
+		const tableSave = other.waitForResponse(
+			(response) => response.request().method() === "PATCH" && response.url().includes("/items/")
+		);
+		await other.getByLabel("Quantity for Orange Chicken").focus();
+		expect((await tableSave).ok()).toBeTruthy();
+
+		const listSave = page.waitForResponse(
+			(response) => response.request().method() === "PATCH" && response.url().includes("/items/")
+		);
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		const response = await listSave;
+		expect(response.request().postDataJSON()).toEqual({ quantity: "concurrent quantity" });
+		expect(response.ok()).toBeTruthy();
+		await other.reload();
+		await other.getByRole("button", { name: "Table view" }).click();
+		await expect(other.getByLabel("Quantity for Orange Chicken")).toHaveValue(
+			"concurrent quantity"
+		);
+		await expect(other.getByLabel("Notes for Orange Chicken")).toHaveValue("concurrent note");
+		await other.close();
+	});
+
+	test("restores invalid and failed table edits without showing an error", async ({ page }) => {
+		await page.getByRole("button", { name: "Table view" }).click();
+		const name = page.getByLabel("Name for Orange Chicken");
+		await name.fill("");
+		await page.getByLabel("Quantity for Orange Chicken").focus();
+		await expect(name).toHaveValue("Orange Chicken");
+
+		await page.route("**/api/groups/*/items/*", async (route) => {
+			if (route.request().method() === "PATCH") {
+				await route.fulfill({ status: 500, json: { message: "Failed" } });
+			} else await route.continue();
+		});
+		const quantity = page.getByLabel("Quantity for Orange Chicken");
+		const original = await quantity.inputValue();
+		await quantity.fill("not saved");
+		await name.focus();
+		await expect(quantity).toHaveValue(original);
+		await expect(page.getByRole("alert")).toHaveCount(0);
+	});
+
+	test("does not erase a newer edit when an older save fails", async ({ page }) => {
+		let release!: () => void;
+		let started!: () => void;
+		const held = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const received = new Promise<void>((resolve) => {
+			started = resolve;
+		});
+		let first = true;
+		await page.route("**/api/groups/*/items/*", async (route) => {
+			if (route.request().method() === "PATCH" && first) {
+				first = false;
+				started();
+				await held;
+				await route.fulfill({ status: 500, json: { message: "Failed" } });
+			} else await route.continue();
+		});
+		await page.getByRole("button", { name: "Table view" }).click();
+		const quantity = page.getByLabel("Quantity for Orange Chicken");
+		await quantity.fill("first edit");
+		await page.getByLabel("Notes for Orange Chicken").focus();
+		await received;
+		await quantity.fill("newer edit");
+		release();
+		await expect(quantity).toHaveValue("newer edit");
+		const saved = page.waitForResponse(
+			(response) =>
+				response.request().method() === "PATCH" &&
+				response.request().postDataJSON()?.quantity === "newer edit"
+		);
+		await page.getByLabel("Notes for Orange Chicken").focus();
+		expect((await saved).ok()).toBeTruthy();
+		await page.reload();
+		await page.getByRole("button", { name: "Table view" }).click();
+		await expect(page.getByLabel("Quantity for Orange Chicken")).toHaveValue("newer edit");
+	});
+
+	test("restores the saved shares after a failed table update", async ({ page }) => {
+		await page.route("**/api/groups/*/items/*/shares", async (route) => {
+			if (route.request().method() === "PUT")
+				await route.fulfill({ status: 500, json: { message: "Failed" } });
+			else await route.continue();
+		});
+		await page.getByRole("button", { name: "Table view" }).click();
+		const trigger = page.getByRole("button", { name: "Edit shares for Orange Chicken" });
+		await trigger.click();
+		const checkbox = page.getByRole("checkbox", { name: users.marilyn.name });
+		const originallyChecked = await checkbox.isChecked();
+		await checkbox.setChecked(!originallyChecked);
+		const failed = page.waitForResponse(
+			(response) => response.request().method() === "PUT" && response.url().endsWith("/shares")
+		);
+		await page.keyboard.press("Escape");
+		await failed;
+		await trigger.click();
+		await expect(checkbox).toHaveJSProperty("checked", originallyChecked);
+		await expect(page.getByRole("alert")).toHaveCount(0);
+	});
+
 	test("fits the table without empty horizontal space on desktop", async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.getByRole("button", { name: "Table view" }).click();
@@ -118,11 +231,11 @@ test.describe("group shopping list", () => {
 		const controlBox = await controls.boundingBox();
 		expect(controlBox!.y).toBeGreaterThan(newRow!.y);
 		expect(controlBox!.y + controlBox!.height).toBeLessThanOrEqual(nextRow!.y);
-		const before = await controls.getByRole("button", { name: "Save" }).boundingBox();
+		const before = await controls.getByRole("button", { name: "Add" }).boundingBox();
 		await scroller.evaluate((element) => {
 			element.scrollLeft = element.scrollWidth;
 		});
-		const after = await controls.getByRole("button", { name: "Save" }).boundingBox();
+		const after = await controls.getByRole("button", { name: "Add" }).boundingBox();
 		expect(after?.x).toBe(before?.x);
 		await expect(controls.getByRole("button", { name: "Cancel" })).toBeVisible();
 	});
@@ -135,7 +248,7 @@ test.describe("group shopping list", () => {
 		);
 		await page.getByRole("button", { name: "Add an item" }).click();
 		const controls = page.getByRole("group", { name: "Editing new item" });
-		await controls.getByRole("button", { name: "Save" }).click();
+		await controls.getByRole("button", { name: "Add" }).click();
 		await expect(page.getByRole("alert")).toHaveText("Enter an item name.");
 		await page.getByLabel("Name for New item").fill("Table Oats");
 		await page.getByLabel("Notes for New item").fill("Rolled oats");
@@ -150,34 +263,67 @@ test.describe("group shopping list", () => {
 		expect((await shareCount.boundingBox())?.width).toBe(before?.width);
 		await page.keyboard.press("Escape");
 		await page.getByLabel("Quantity for New item").fill("2 bags");
-		await controls.getByRole("button", { name: "Save" }).click();
+		await controls.getByRole("button", { name: "Add" }).click();
 		await expect(page.getByLabel("Name for Table Oats")).toBeVisible();
 		await page.getByLabel("Notes for Table Oats").click();
 		await expect(page.getByLabel("Notes for Table Oats")).toHaveValue("Rolled oats");
-		await page.getByLabel("Quantity for Table Oats").fill("3 bags");
-		await page
-			.getByRole("group", { name: "Editing Table Oats" })
-			.getByRole("button", { name: "Cancel" })
-			.click();
-		await page.getByLabel("Quantity for Table Oats").click();
-		await expect(page.getByLabel("Quantity for Table Oats")).toBeFocused();
-		await expect(page.getByLabel("Quantity for Table Oats")).toHaveValue("2 bags");
+		const patch = page.waitForResponse(
+			(response) => response.request().method() === "PATCH" && response.url().includes("/items/")
+		);
 		await page.getByLabel("Quantity for Table Oats").fill("4 bags");
-		await page
-			.getByRole("group", { name: "Editing Table Oats" })
-			.getByRole("button", { name: "Save" })
-			.click();
-		await expect(page.getByRole("group", { name: "Editing Table Oats" })).toHaveCount(0);
+		await page.getByLabel("Notes for Table Oats").click();
+		expect((await patch).request().postDataJSON()).toEqual({ quantity: "4 bags" });
+		await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
+		await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
 		await page.reload();
 		await page.getByRole("button", { name: "Table view" }).click();
-		await page.getByLabel("Quantity for Table Oats").click();
 		await expect(page.getByLabel("Quantity for Table Oats")).toHaveValue("4 bags");
-		await page
-			.getByRole("group", { name: "Editing Table Oats" })
-			.getByRole("button", { name: "Cancel" })
-			.click();
 		await page.getByRole("button", { name: "List view" }).click();
 		await expect(page.getByRole("button", { name: "Edit Table Oats" })).toContainText("4 bags");
+	});
+
+	test("retries a new table item's shares without creating a duplicate", async ({ page }) => {
+		let attempts = 0;
+		const patches: unknown[] = [];
+		page.on("request", (request) => {
+			if (request.method() === "PATCH" && request.url().includes("/items/")) {
+				patches.push(request.postDataJSON());
+			}
+		});
+		await page.route("**/api/groups/*/items/*/shares", async (route) => {
+			if (route.request().method() === "PUT" && ++attempts <= 2) {
+				await route.fulfill({ status: 500, json: { message: "Share save failed" } });
+			} else {
+				await route.continue();
+			}
+		});
+		await page.getByRole("button", { name: "Table view" }).click();
+		await page.getByRole("button", { name: "Add an item" }).click();
+		await page.getByLabel("Name for New item").fill("Retry item");
+		await page
+			.getByRole("group", { name: "Editing new item" })
+			.getByRole("button", { name: "Add" })
+			.click();
+		await expect(page.getByRole("alert")).toHaveText("Share save failed");
+		const failedAgain = page.waitForResponse(
+			(response) => response.request().method() === "PUT" && response.url().endsWith("/shares")
+		);
+		await page
+			.getByRole("group", { name: "Editing new item" })
+			.getByRole("button", { name: "Add" })
+			.click();
+		await failedAgain;
+		await expect(page.getByRole("alert")).toHaveText("Share save failed");
+		expect(patches).toEqual([]);
+		await page.getByLabel("Quantity for New item").fill("2 bags");
+		await page
+			.getByRole("group", { name: "Editing new item" })
+			.getByRole("button", { name: "Add" })
+			.click();
+		await expect(page.getByLabel("Name for Retry item")).toHaveCount(1);
+		expect(patches).toEqual([{ quantity: "2 bags" }]);
+		await page.reload();
+		await expect(page.getByRole("button", { name: "Edit Retry item" })).toHaveCount(1);
 	});
 
 	test("keeps the member picker visible and adds members in the inline editor", async ({
@@ -223,10 +369,6 @@ test.describe("group shopping list", () => {
 		await page.getByRole("button", { name: "Edit shares for Paper Towels" }).click();
 		await expect(page.getByRole("checkbox", { name: users.marilyn.name })).not.toBeChecked();
 		await page.keyboard.press("Escape");
-		await page
-			.getByRole("group", { name: "Editing Paper Towels" })
-			.getByRole("button", { name: "Save" })
-			.click();
 		await expect(page.getByLabel("Name for Paper Towels")).toBeVisible();
 	});
 
@@ -242,7 +384,7 @@ test.describe("group shopping list", () => {
 		await page.getByLabel("Price for New item").fill("5");
 		await page
 			.getByRole("group", { name: "Editing new item" })
-			.getByRole("button", { name: "Save" })
+			.getByRole("button", { name: "Add" })
 			.click();
 		await expect(page.getByLabel("Name for Unshared trip item")).toBeVisible();
 		await page.getByLabel("Paid by").selectOption(users.jake.id);
@@ -259,12 +401,11 @@ test.describe("group shopping list", () => {
 		await page.getByRole("button", { name: "Table view" }).click();
 		await page.getByRole("button", { name: "Edit shares for Unshared trip item" }).click();
 		await page.getByRole("checkbox", { name: users.marilyn.name }).check();
+		const sharesSaved = page.waitForResponse(
+			(response) => response.request().method() === "PUT" && response.url().endsWith("/shares")
+		);
 		await page.keyboard.press("Escape");
-		await page
-			.getByRole("group", { name: "Editing Unshared trip item" })
-			.getByRole("button", { name: "Save" })
-			.click();
-		await expect(page.getByRole("group", { name: "Editing Unshared trip item" })).toHaveCount(0);
+		await sharesSaved;
 		await page.getByRole("link", { name: "Trips", exact: true }).click();
 		await expect(page.getByRole("link", { name: /Empty Test Trip/ })).toContainText("All priced");
 	});

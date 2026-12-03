@@ -114,4 +114,47 @@ describe("items routes", () => {
 		expect(clearedAgain.status).toBe(200);
 		expect(await clearedAgain.json()).toStrictEqual([]);
 	});
+
+	it("requires an explicit null trip when creating an unassigned item", async () => {
+		const headers = await authTestHelper.getAuthHeaders({ userId: "user000000000001" });
+		const path = "/api/groups/group00000000001/items";
+		const body = { name: "Unassigned", quantity: null, notes: null, price: null };
+		const missingTrip = await api.post(path, body, { headers });
+		expect(missingTrip.status).toBe(400);
+		const created = await api.post(path, { ...body, tripId: null }, { headers });
+		expect(created.status).toBe(201);
+		expect(await created.json()).toMatchObject({ ...body, tripId: null });
+	});
+
+	it("preserves omitted fields and clears a trip only when explicitly requested", async () => {
+		const headers = await authTestHelper.getAuthHeaders({ userId: "user000000000001" });
+		const base = "/api/groups/group00000000001/items";
+		const tripId = "trip000000000002";
+		const created = await api.post(
+			base,
+			{ name: "Patch item", quantity: "2", notes: null, price: 4, tripId },
+			{ headers }
+		);
+		expect(created.status).toBe(201);
+		const item = (await created.json()) as PopulatedItem;
+		const path = `${base}/${item.id}`;
+		const updated = await api.patch(path, { name: "Renamed item" }, { headers });
+		expect(updated.status).toBe(200);
+		expect(await updated.json()).toMatchObject({
+			name: "Renamed item",
+			quantity: "2",
+			price: 4,
+			tripId
+		});
+		const cleared = await api.patch(path, { tripId: null }, { headers });
+		expect(cleared.status).toBe(200);
+		expect(await cleared.json()).toMatchObject({
+			name: "Renamed item",
+			quantity: "2",
+			price: 4,
+			tripId: null
+		});
+		const empty = await api.patch(path, {}, { headers });
+		expect(empty.status).toBe(400);
+	});
 });

@@ -6,7 +6,7 @@ export const item = z.strictObject({
 	quantity: z.string().max(128).nullable(),
 	notes: z.string().max(1024).nullable(),
 	price: z.number().min(0).max(99_999).nullable(),
-	tripId: idValidator.nullable().optional()
+	tripId: idValidator.nullable()
 });
 
 export type NewItem = z.infer<typeof item>;

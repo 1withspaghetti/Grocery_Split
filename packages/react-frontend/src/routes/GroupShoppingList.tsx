@@ -84,8 +84,6 @@ function GroupShoppingList() {
 								tripId={tripId}
 								items={items.data}
 								adding={adding}
-								editingItemId={adding ? undefined : (editor ?? undefined)}
-								onEdit={setEditor}
 								onDone={() => setEditor(null)}
 							/>
 						) : (
