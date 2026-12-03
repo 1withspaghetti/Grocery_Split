@@ -48,13 +48,21 @@ function GroupBalances() {
 		return <p className="text-sm text-muted-foreground">Loading balances…</p>;
 	}
 
-	const { totals } = calculateBalances(
+	const { debts: pairDebts, totals } = calculateBalances(
 		paidTrips,
 		new Map(paidTrips.map((trip, index) => [trip.id, tripItems[index].data ?? []])),
 		transactions.data ?? []
 	);
 	// Show the fewest payments that settle everyone, so debts that go around in a circle cancel out
 	const debts = simplifyDebts(totals);
+	// Explains why someone might now pay a different person than the one they owed
+	const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+	const simplifiedNote =
+		debts.length >= pairDebts.length
+			? null
+			: debts.length === 0
+				? `${plural(pairDebts.length, "debt")} cancelled each other out.`
+				: `Simplified ${plural(pairDebts.length, "debt")} into ${plural(debts.length, "payment")}, so money doesn’t go around in circles.`;
 	const memberById = new Map(members.data?.map((member) => [member.id, member]));
 	const hasPendingItems = tripItems.some((query) =>
 		query.data?.some((item) => item.price === null || item.wantedBy.length === 0)
@@ -68,6 +76,7 @@ function GroupBalances() {
 				</p>
 			)}
 			<h2 className="font-heading text-lg font-semibold">Who owes who</h2>
+			{simplifiedNote && <p className="text-sm text-muted-foreground">{simplifiedNote}</p>}
 			{debts.length === 0 ? (
 				<EmptyState
 					icon={Wallet}
