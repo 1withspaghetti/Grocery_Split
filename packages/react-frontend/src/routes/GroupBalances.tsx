@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { UserAvatar } from "@/components/ui/avatar";
 import EmptyState from "@/components/EmptyState";
 import LogPaymentForm from "@/components/LogPaymentForm";
+import PaymentHistory from "@/components/PaymentHistory";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/client";
 import { calculateBalances } from "@/lib/balances";
@@ -153,6 +154,9 @@ function GroupBalances() {
 					);
 				})}
 			</ul>
+
+			<h2 className="font-heading text-lg font-semibold">Payment history</h2>
+			<PaymentHistory transactions={transactions.data ?? []} memberById={memberById} />
 		</section>
 	);
 }
