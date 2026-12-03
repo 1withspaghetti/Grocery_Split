@@ -10,13 +10,5 @@ export interface Group {
 export interface Membership {
 	userId: User["id"];
 	groupId: Group["id"];
-	createdAt: Date;
-}
-
-export interface Invite {
-	code: string;
-	groupId: Group["id"];
-	expires: Date;
-	createdAt: Date;
-	createdById: User["id"];
+	createdAt: number;
 }

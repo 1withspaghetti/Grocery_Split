@@ -14,7 +14,7 @@ export const groupOwner = z.strictObject({
 export type UpdateGroupOwner = z.infer<typeof groupOwner>;
 
 export const invite = z.strictObject({
-	expires: z.iso.datetime().transform((str) => new Date(str))
+	expires: z.number()
 });
 
 export type NewInvite = z.infer<typeof invite>;

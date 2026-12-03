@@ -1,5 +1,6 @@
 import z from "zod";
 import { idValidator } from "./id.ts";
+import { code } from "./invite.ts";
 
 export const groupParams = z.object({
 	groupId: idValidator
@@ -20,8 +21,13 @@ export const groupTransactionParams = z.object({
 	transactionId: idValidator
 });
 
+export const groupCodeParams = z.object({
+	groupId: idValidator,
+	code
+});
+
 export const inviteParams = z.object({
-	code: z.string().regex(/^[0-9a-zA-Z]{1,16}$/, "Invalid Invite Code")
+	code
 });
 
 export const tripQuery = z.object({
