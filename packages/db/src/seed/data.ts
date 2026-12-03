@@ -245,3 +245,27 @@ export const transactions: (typeof schema.transaction.$inferInsert)[] = [
 		createdById: "user000000000003"
 	}
 ];
+
+export const invites: (typeof schema.invite.$inferInsert)[] = [
+	{
+		code: "AAAAAA",
+		groupId: "group00000000002",
+		expires: Date.now() + 1000 * 60, // 1 min from now
+		createdAt: emptyTime,
+		createdById: "user000000000002"
+	},
+	{
+		code: "AAAAAB",
+		groupId: "group00000000002",
+		expires: Date.now() - 1000 * 60, // 1 min ago
+		createdAt: emptyTime,
+		createdById: "user000000000002"
+	},
+	{
+		code: "BBBBBB",
+		groupId: "group00000000001",
+		expires: Date.now() + 1000 * 60, // 1 min from now
+		createdAt: emptyTime,
+		createdById: "user000000000001"
+	}
+];

@@ -9,6 +9,7 @@
 	},
 	"scripts": {
 		"format": "prettier --write --ignore-unknown .",
+		"format-check": "prettier --check --ignore-unknown .",
 		"lint": "eslint .",
 		"check": "wrangler types --check --env-interface CloudflareBindings && tsc --noEmit",
 		"pre-commit": "lint-staged",

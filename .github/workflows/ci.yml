@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch: 
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Use Node.js with pnpm
+        uses: pnpm/setup@v1
+        with:
+          runtime: node@24
+          cache: true
+
+      - name: Install dependencies
+        run: pnpm ci
+
+      - name: Prettier Check
+        run: pnpm run --filter "./packages/**" format-check
+      
+      - name: ESLint Check
+        run: pnpm run --filter "./packages/**" lint
+
+      - name: Run API tests
+        run: pnpm run --filter "./packages/api" test
+        env:
+          BETTER_AUTH_SECRET: "dummy_value"
+          GOOGLE_CLIENT_ID: "dummy_value"
+          GOOGLE_CLIENT_SECRET: "dummy_value"
+
+      - name: Install Playwright Browsers
+        run: pnpm run --filter "./packages/react-frontend" prepare-test
+
+      - name: Run Playwright tests
+        run: pnpm run --filter "./packages/react-frontend" test

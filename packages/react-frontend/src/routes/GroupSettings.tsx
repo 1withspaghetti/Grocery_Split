@@ -27,6 +27,8 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 	const [ownerStatus, setOwnerStatus] = useState("");
 	const param = { groupId: group.id };
 	const isOwner = session?.user.id === group.ownerId;
+	// You can't hand ownership to yourself, so you're left out of the list
+	const otherMembers = members.filter((member) => member.id !== session?.user.id);
 
 	const rename = useMutation({
 		mutationFn: (name: string) =>
@@ -143,7 +145,10 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 								: "Only the current owner can hand this group to someone else."}
 						</p>
 						<div className="flex flex-col gap-2">
-							{members.map((member) => (
+							{otherMembers.length === 0 && (
+								<p className="text-sm text-muted-foreground">No other members yet.</p>
+							)}
+							{otherMembers.map((member) => (
 								<label
 									key={member.id}
 									className={cn(

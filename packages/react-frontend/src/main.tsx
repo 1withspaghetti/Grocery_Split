@@ -101,7 +101,8 @@ const router = createBrowserRouter([
 
 // Send people back to sign in when their session is missing or has expired
 function redirectIfSignedOut(error: Error) {
-	if (error instanceof DetailedError && error.statusCode === 401) void router.navigate("/");
+	if (error instanceof DetailedError && error.statusCode === 401)
+		void router.navigate("/?to=" + encodeURIComponent(window.location.pathname));
 }
 
 const queryClient = new QueryClient({

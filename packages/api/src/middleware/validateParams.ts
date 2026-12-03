@@ -113,3 +113,31 @@ export const validateGroupAndTransactionParam = createMiddleware<
 
 	await next();
 });
+
+export const validateGroupAndCodeParam = createMiddleware<
+	AppEnv<true> & { Variables: { groupId: string; code: string } },
+	":groupId/:code"
+>(async (c, next) => {
+	const { user } = c.var.session;
+
+	const { success, data, error } = await validator.groupCodeParams.safeParseAsync(c.req.param());
+	if (!success) throw new HTTPException(400, { message: error.issues[0].message });
+
+	const [exists] = await db
+		.select({ count: count() })
+		.from(schema.membership)
+		.innerJoin(schema.invite, eq(schema.membership.groupId, schema.invite.groupId))
+		.where(
+			and(
+				eq(schema.membership.userId, user.id),
+				eq(schema.membership.groupId, data.groupId),
+				eq(schema.invite.code, data.code)
+			)
+		);
+	if (!exists || exists.count == 0) throw new HTTPException(404, { message: "Not Found" });
+
+	c.set("groupId", data.groupId);
+	c.set("code", data.code);
+
+	await next();
+});
