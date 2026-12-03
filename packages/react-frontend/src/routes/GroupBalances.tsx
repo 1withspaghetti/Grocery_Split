@@ -9,7 +9,7 @@ import LogPaymentForm from "@/components/LogPaymentForm";
 import PaymentHistory from "@/components/PaymentHistory";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/client";
-import { calculateBalances } from "@/lib/balances";
+import { calculateBalances, simplifyDebts } from "@/lib/balances";
 import {
 	errorMessage,
 	itemsQuery,
@@ -48,11 +48,13 @@ function GroupBalances() {
 		return <p className="text-sm text-muted-foreground">Loading balances…</p>;
 	}
 
-	const { debts, totals } = calculateBalances(
+	const { totals } = calculateBalances(
 		paidTrips,
 		new Map(paidTrips.map((trip, index) => [trip.id, tripItems[index].data ?? []])),
 		transactions.data ?? []
 	);
+	// Show the fewest payments that settle everyone, so debts that go around in a circle cancel out
+	const debts = simplifyDebts(totals);
 	const memberById = new Map(members.data?.map((member) => [member.id, member]));
 	const hasPendingItems = tripItems.some((query) =>
 		query.data?.some((item) => item.price === null || item.wantedBy.length === 0)
