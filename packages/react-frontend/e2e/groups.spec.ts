@@ -3,10 +3,10 @@ import { test, expect, users, apartment4B } from "./fixtures.ts";
 // User story (#16): As a roommate, I want to create a household group so that I can manage
 // grocery purchases with the people I live with.
 test.describe("my groups", () => {
-	test("sends a signed out visitor to the sign in page", async ({ page }) => {
+	test("sends a signed out visitor to the sign in page with redirect query", async ({ page }) => {
 		await page.goto("/groups");
 
-		await expect(page).toHaveURL("/");
+		await expect(page).toHaveURL("/?to=%2Fgroups");
 		await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
 	});
 
