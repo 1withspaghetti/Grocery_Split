@@ -71,8 +71,10 @@ const trips = new Hono<AppEnv<true>>()
 		zValidator("json", validator.trip.partial()),
 		async (c) => {
 			const data = c.req.valid("json");
+			if (Object.keys(data).length == 0)
+				throw new HTTPException(400, { message: "Nothing to update" });
 
-			await validatePaidById(c.var.groupId, data.paidById);
+			if (data.paidById !== undefined) await validatePaidById(c.var.groupId, data.paidById);
 
 			// Update the actual trip
 			const res = await db

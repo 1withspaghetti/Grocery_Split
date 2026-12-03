@@ -137,9 +137,11 @@ const items = new Hono<AppEnv<true>>()
 		validateGroupAndItemParam,
 		zValidator("json", validator.item.partial()),
 		async (c) => {
-			const { tripId, ...data } = c.req.valid("json");
+			const data = c.req.valid("json");
+			if (Object.keys(data).length == 0)
+				throw new HTTPException(400, { message: "Nothing to update" });
 
-			await validateTripId(c.var.groupId, tripId);
+			if (data.tripId !== undefined) await validateTripId(c.var.groupId, data.tripId);
 
 			const res = await db
 				.update(schema.item)

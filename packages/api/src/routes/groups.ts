@@ -83,6 +83,8 @@ const group = new Hono<AppEnv<true>>()
 		zValidator("json", validator.group.partial()),
 		async (c) => {
 			const data = c.req.valid("json");
+			if (Object.keys(data).length == 0)
+				throw new HTTPException(400, { message: "Nothing to update" });
 
 			// Update the actual group
 			const res = await db

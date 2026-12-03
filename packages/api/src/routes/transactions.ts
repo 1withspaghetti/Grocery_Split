@@ -92,11 +92,11 @@ const transactions = new Hono<AppEnv<true>>()
 		zValidator("json", validator.transaction.partial()),
 		async (c) => {
 			const data = c.req.valid("json");
+			if (Object.keys(data).length == 0)
+				throw new HTTPException(400, { message: "Nothing to update" });
 
-			await Promise.all([
-				validateUserId(c.var.groupId, data.fromId),
-				validateUserId(c.var.groupId, data.toId)
-			]);
+			if (data.fromId !== undefined) await validateUserId(c.var.groupId, data.fromId);
+			if (data.toId !== undefined) await validateUserId(c.var.groupId, data.toId);
 
 			const res = await db
 				.update(schema.transaction)
