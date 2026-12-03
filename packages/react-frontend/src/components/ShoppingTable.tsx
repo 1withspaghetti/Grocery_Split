@@ -18,6 +18,7 @@ import AutosaveItemRow from "@/components/AutosaveItemRow";
 import { ItemTableCells, ItemSharesCell, type ItemValues } from "@/components/ItemTableCells";
 
 type Draft = ItemValues & { shares: Record<string, number> };
+type NewItem = ReturnType<typeof validator.item.parse>;
 function makeDraft(tripId?: string): Draft {
 	return {
 		name: "",
@@ -58,10 +59,12 @@ export default function ShoppingTable({
 	const [draft, setDraft] = useState<Draft>(() => makeDraft(tripId));
 	const [error, setError] = useState("");
 	const savedId = useRef<string | undefined>(undefined);
+	const savedFields = useRef<NewItem | undefined>(undefined);
 	const [initialDraft, setInitialDraft] = useState(() => makeDraft(tripId));
 	function cancel() {
 		setError("");
 		savedId.current = undefined;
+		savedFields.current = undefined;
 		setDraft(makeDraft(tripId));
 		setInitialDraft(makeDraft(tripId));
 		onDone();
@@ -81,18 +84,30 @@ export default function ShoppingTable({
 			const shares = validator.itemShares.parse(
 				Object.entries(draft.shares).map(([userId, parts]) => ({ userId, parts }))
 			);
-			const saved = await parseResponse(
-				savedId.current
-					? client.api.groups[":groupId"].items[":itemId"].$patch({
+			if (savedId.current && savedFields.current) {
+				const previous = savedFields.current;
+				const changed = Object.fromEntries(
+					Object.entries(json).filter(([key, value]) => previous[key as keyof NewItem] !== value)
+				);
+				if (Object.keys(changed).length) {
+					await parseResponse(
+						client.api.groups[":groupId"].items[":itemId"].$patch({
 							param: { groupId, itemId: savedId.current },
-							json
+							json: changed
 						})
-					: client.api.groups[":groupId"].items.$post({ param: { groupId }, json })
-			);
-			savedId.current = saved.id;
+					);
+					savedFields.current = json;
+				}
+			} else {
+				const saved = await parseResponse(
+					client.api.groups[":groupId"].items.$post({ param: { groupId }, json })
+				);
+				savedId.current = saved.id;
+				savedFields.current = json;
+			}
 			await parseResponse(
 				client.api.groups[":groupId"].items[":itemId"].shares.$put({
-					param: { groupId, itemId: saved.id },
+					param: { groupId, itemId: savedId.current },
 					json: shares
 				})
 			);

@@ -2,7 +2,7 @@ import { validator } from "@grocery-split/validation";
 import { describe, expect, it } from "vitest";
 
 describe("item validation", () => {
-	const validItem = { name: "Milk", quantity: null, notes: null, price: 0 };
+	const validItem = { name: "Milk", quantity: null, notes: null, price: 0, tripId: null };
 
 	it("accepts an item with a zero price", () => {
 		expect(validator.item.safeParse(validItem).success).toBe(true);
@@ -14,6 +14,12 @@ describe("item validation", () => {
 
 	it("rejects an empty name", () => {
 		expect(validator.item.safeParse({ ...validItem, name: "" }).success).toBe(false);
+	});
+
+	it("requires a trip ID or explicit null on creation", () => {
+		const withoutTripId = { name: validItem.name, quantity: null, notes: null, price: 0 };
+		expect(validator.item.safeParse(withoutTripId).success).toBe(false);
+		expect(validator.item.safeParse(validItem).success).toBe(true);
 	});
 });
 

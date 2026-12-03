@@ -283,10 +283,15 @@ test.describe("group shopping list", () => {
 	});
 
 	test("retries a new table item's shares without creating a duplicate", async ({ page }) => {
-		let failed = false;
+		let attempts = 0;
+		const patches: unknown[] = [];
+		page.on("request", (request) => {
+			if (request.method() === "PATCH" && request.url().includes("/items/")) {
+				patches.push(request.postDataJSON());
+			}
+		});
 		await page.route("**/api/groups/*/items/*/shares", async (route) => {
-			if (route.request().method() === "PUT" && !failed) {
-				failed = true;
+			if (route.request().method() === "PUT" && ++attempts <= 2) {
 				await route.fulfill({ status: 500, json: { message: "Share save failed" } });
 			} else {
 				await route.continue();
@@ -300,11 +305,23 @@ test.describe("group shopping list", () => {
 			.getByRole("button", { name: "Add" })
 			.click();
 		await expect(page.getByRole("alert")).toHaveText("Share save failed");
+		const failedAgain = page.waitForResponse(
+			(response) => response.request().method() === "PUT" && response.url().endsWith("/shares")
+		);
+		await page
+			.getByRole("group", { name: "Editing new item" })
+			.getByRole("button", { name: "Add" })
+			.click();
+		await failedAgain;
+		await expect(page.getByRole("alert")).toHaveText("Share save failed");
+		expect(patches).toEqual([]);
+		await page.getByLabel("Quantity for New item").fill("2 bags");
 		await page
 			.getByRole("group", { name: "Editing new item" })
 			.getByRole("button", { name: "Add" })
 			.click();
 		await expect(page.getByLabel("Name for Retry item")).toHaveCount(1);
+		expect(patches).toEqual([{ quantity: "2 bags" }]);
 		await page.reload();
 		await expect(page.getByRole("button", { name: "Edit Retry item" })).toHaveCount(1);
 	});
