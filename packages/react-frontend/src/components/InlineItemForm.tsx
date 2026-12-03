@@ -26,6 +26,7 @@ function InlineItemForm({ groupId, tripId, onCancel, item }: InlineItemFormProps
 	const { data: trips } = useQuery(tripsQuery(groupId));
 	const input = useRef<HTMLInputElement>(null);
 	const editing = item !== undefined;
+	const [initialItem] = useState(item);
 	const [name, setName] = useState(item?.name ?? "");
 	const [quantity, setQuantity] = useState(item?.quantity ?? "");
 	const [price, setPrice] = useState(item?.price?.toString() ?? "");
@@ -62,20 +63,50 @@ function InlineItemForm({ groupId, tripId, onCancel, item }: InlineItemFormProps
 		mutationFn: async () => {
 			const json = validator.item.parse(itemJson());
 			const shares = validator.itemShares.parse(itemShares);
-			const saved = await parseResponse(
-				item
-					? client.api.groups[":groupId"].items[":itemId"].$patch({
+			if (item) {
+				const initial = {
+					name: initialItem!.name,
+					quantity: initialItem!.quantity,
+					notes: initialItem!.notes,
+					price: initialItem!.price,
+					tripId: initialItem!.tripId
+				};
+				const changed = Object.fromEntries(
+					Object.entries(json).filter(
+						([key, value]) => initial[key as keyof typeof initial] !== value
+					)
+				);
+				if (Object.keys(changed).length) {
+					await parseResponse(
+						client.api.groups[":groupId"].items[":itemId"].$patch({
 							param: { groupId, itemId: item.id },
-							json
+							json: changed
 						})
-					: client.api.groups[":groupId"].items.$post({ param: { groupId }, json })
-			);
-			await parseResponse(
-				client.api.groups[":groupId"].items[":itemId"].shares.$put({
-					param: { groupId, itemId: saved.id },
-					json: shares
-				})
-			);
+					);
+				}
+				const originalShares = initialItem!.wantedBy
+					.map(({ userId, parts }) => ({ userId, parts }))
+					.sort((a, b) => a.userId.localeCompare(b.userId));
+				const updatedShares = [...shares].sort((a, b) => a.userId.localeCompare(b.userId));
+				if (JSON.stringify(originalShares) !== JSON.stringify(updatedShares)) {
+					await parseResponse(
+						client.api.groups[":groupId"].items[":itemId"].shares.$put({
+							param: { groupId, itemId: item.id },
+							json: shares
+						})
+					);
+				}
+			} else {
+				const saved = await parseResponse(
+					client.api.groups[":groupId"].items.$post({ param: { groupId }, json })
+				);
+				await parseResponse(
+					client.api.groups[":groupId"].items[":itemId"].shares.$put({
+						param: { groupId, itemId: saved.id },
+						json: shares
+					})
+				);
+			}
 		},
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
@@ -87,15 +118,15 @@ function InlineItemForm({ groupId, tripId, onCancel, item }: InlineItemFormProps
 		.filter(([, share]) => share.selected)
 		.map(([id, share]) => [id, share.parts])
 		.sort(([a], [b]) => String(a).localeCompare(String(b)));
-	const initialShares = (item?.wantedBy ?? [])
+	const initialShares = (initialItem?.wantedBy ?? [])
 		.map((share) => [share.userId, share.parts])
 		.sort(([a], [b]) => String(a).localeCompare(String(b)));
 	const dirty =
-		name !== (item?.name ?? "") ||
-		quantity !== (item?.quantity ?? "") ||
-		price !== (item?.price?.toString() ?? "") ||
-		notes !== (item?.notes ?? "") ||
-		selectedTripId !== (item?.tripId ?? tripId ?? "") ||
+		name !== (initialItem?.name ?? "") ||
+		quantity !== (initialItem?.quantity ?? "") ||
+		price !== (initialItem?.price?.toString() ?? "") ||
+		notes !== (initialItem?.notes ?? "") ||
+		selectedTripId !== (initialItem?.tripId ?? tripId ?? "") ||
 		JSON.stringify(currentShares) !== JSON.stringify(initialShares);
 	const { announcement } = useEditorGuard(true, dirty, save.isPending, onCancel);
 
