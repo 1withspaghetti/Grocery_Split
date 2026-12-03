@@ -12,7 +12,7 @@ import { validateGroupAndCodeParam, validateGroupParam } from "../middleware/val
 import { customAlphabet } from "nanoid";
 
 // Located at the root api level, not requiring a groupId, auth isn't already enforced
-const inviteJoin = new Hono<AppEnv<false>>()
+const invitesJoin = new Hono<AppEnv<false>>()
 	.use(enforceAuth)
 
 	// Join the invite's group with its code. Joining a group you're already in just returns the group
@@ -45,7 +45,7 @@ const inviteJoin = new Hono<AppEnv<false>>()
 		return c.json(firstOrNotFound(res) as Group);
 	});
 
-export { inviteJoin };
+export { invitesJoin };
 
 const MAX_INVITE_EXPIRATION = 1000 * 60 * 60 * 24 * 30; // 30 Days
 const inviteGenerator = customAlphabet(
