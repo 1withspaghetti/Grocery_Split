@@ -4,8 +4,7 @@ import { API_BASE } from "../playwright.config.ts";
 // Seeded users (packages/db/src/seed/data.ts), the same ones the API tests use
 export const users = {
 	jake: { id: "user000000000001", name: "Jake" }, // owner of Apartment 4B
-	marilyn: { id: "user000000000002", name: "Marilyn" }, // in Apartment 4B and Bunch of Friends
-	conner: { id: "user000000000003", name: "Conner" } // in Apartment 4B and Bunch of Friends
+	marilyn: { id: "user000000000002", name: "Marilyn" } // in Apartment 4B and Bunch of Friends
 };
 
 export const apartment4B = { id: "group00000000001", name: "Apartment 4B" };
