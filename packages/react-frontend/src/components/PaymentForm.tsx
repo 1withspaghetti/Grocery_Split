@@ -17,6 +17,7 @@ interface PaymentFormProps {
 	saveError: string | null;
 	onSubmit: (fields: PaymentFields) => void;
 	onCancel: () => void;
+	onDelete?: () => void;
 }
 
 export default function PaymentForm({
@@ -29,7 +30,8 @@ export default function PaymentForm({
 	pending,
 	saveError,
 	onSubmit,
-	onCancel
+	onCancel,
+	onDelete
 }: PaymentFormProps) {
 	const amountId = useId();
 	const noteId = useId();
@@ -83,7 +85,7 @@ export default function PaymentForm({
 					value={note}
 					onChange={(event) => setNote(event.target.value)}
 					placeholder="Paid with Venmo"
-					maxLength={1024}
+					maxLength={150}
 					disabled={pending}
 					className="h-11 rounded-xl"
 				/>
@@ -93,7 +95,12 @@ export default function PaymentForm({
 					{error || saveError}
 				</p>
 			)}
-			<div className="flex justify-end gap-2">
+			<div className="flex justify-center gap-2">
+				{onDelete && (
+					<Button type="button" variant="destructive" onClick={onDelete} disabled={pending}>
+						Delete
+					</Button>
+				)}
 				<Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>
 					Cancel
 				</Button>

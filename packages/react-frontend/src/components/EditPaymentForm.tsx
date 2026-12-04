@@ -8,11 +8,13 @@ import { errorMessage, transactionsQuery } from "@/lib/queries";
 export default function EditPaymentForm({
 	groupId,
 	transaction,
-	onDone
+	onDone,
+	onDelete
 }: {
 	groupId: string;
 	transaction: Transaction;
 	onDone: () => void;
+	onDelete: () => void;
 }) {
 	const queryClient = useQueryClient();
 	const save = useMutation({
@@ -32,7 +34,7 @@ export default function EditPaymentForm({
 		<div className="mt-3">
 			<PaymentForm
 				label="Edit payment"
-				submitLabel="Save payment"
+				submitLabel="Save"
 				initialAmount={transaction.amount}
 				initialNote={transaction.note}
 				balanceWarning="Changing the amount recalculates group balances and may reverse who owes whom."
@@ -40,6 +42,7 @@ export default function EditPaymentForm({
 				saveError={save.error ? errorMessage(save.error) : null}
 				onSubmit={(fields) => save.mutate(fields)}
 				onCancel={onDone}
+				onDelete={onDelete}
 			/>
 		</div>
 	);

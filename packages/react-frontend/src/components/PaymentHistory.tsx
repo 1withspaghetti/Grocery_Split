@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { parseResponse } from "hono/client";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil } from "lucide-react";
 import EditPaymentForm from "@/components/EditPaymentForm";
+import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
 import type { Transaction, User } from "@grocery-split/validation";
-import { Card } from "@/components/ui/card";
-import { UserAvatar } from "@/components/ui/avatar";
+import BalancePerson from "@/components/BalancePerson";
 import { Button } from "@/components/ui/button";
 import { client } from "@/lib/client";
 import { errorMessage, transactionsQuery } from "@/lib/queries";
@@ -43,17 +43,20 @@ function PaymentHistory({ groupId, transactions, memberById, currentUserId }: Pa
 			),
 		onSuccess: () => {
 			setConfirming(null);
+			setEditing(null);
 			void queryClient.invalidateQueries({ queryKey: transactionsQuery(groupId).queryKey });
 		}
 	});
 
 	if (newestFirst.length === 0) {
-		return <p className="text-sm text-muted-foreground">No payments logged yet.</p>;
+		return (
+			<p className="px-4 py-4 text-sm text-muted-foreground sm:px-5">No payments logged yet.</p>
+		);
 	}
 
 	return (
-		<div className="flex flex-col gap-3">
-			<ul aria-label="Payment history" className="flex flex-col gap-3">
+		<div className="flex flex-col">
+			<ul aria-label="Payment history" className="divide-y">
 				{shown.map((transaction) => {
 					const from = memberById.get(transaction.fromId);
 					const to = memberById.get(transaction.toId);
@@ -61,108 +64,84 @@ function PaymentHistory({ groupId, transactions, memberById, currentUserId }: Pa
 					const toName = to?.name ?? "Former member";
 					const canEdit = currentUserId !== undefined && currentUserId === transaction.fromId;
 					return (
-						<li key={transaction.id}>
-							<Card className="gap-0 rounded-2xl p-3 shadow-sm sm:p-4">
-								<div className="flex items-center gap-3">
-									{from && <UserAvatar user={from} size="sm" />}
-									<div className="min-w-0 flex-1">
-										<p className="text-sm">
-											<span className="font-semibold">{fromName}</span> paid{" "}
-											<span className="font-semibold">{toName}</span>
-										</p>
-										<p className="truncate text-xs text-muted-foreground">
-											<time dateTime={new Date(transaction.createdAt).toISOString()}>
-												{new Date(transaction.createdAt).toLocaleDateString("en-US", {
-													month: "short",
-													day: "numeric",
-													year: "numeric"
-												})}
-											</time>
-											{transaction.note && ` · ${transaction.note}`}
-										</p>
-									</div>
-									<p className="font-heading text-base font-bold tabular-nums">
-										{formatPrice(transaction.amount)}
-									</p>
-									{canEdit && confirming !== transaction.id && editing !== transaction.id && (
+						<li key={transaction.id} className="px-4 py-4 sm:px-5">
+							<div className="flex items-center gap-2">
+								<div className="flex min-w-0 flex-1 items-center gap-2">
+									<BalancePerson user={from} />
+									<span className="shrink-0 text-sm text-muted-foreground">paid</span>
+									<BalancePerson user={to} />
+								</div>
+								<p
+									className="shrink-0 text-right font-heading text-base font-bold tabular-nums"
+									title={`${new Date(transaction.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`}>
+									{formatPrice(transaction.amount)}
+									<span className="sr-only">
+										,{" "}
+										{new Date(transaction.createdAt).toLocaleDateString("en-US", {
+											month: "short",
+											day: "numeric",
+											year: "numeric"
+										})}
+									</span>
+								</p>
+								<div className="ml-2 size-8 shrink-0">
+									{canEdit && (
 										<Button
 											type="button"
-											variant="ghost"
+											variant="outline"
 											size="icon-sm"
 											onClick={() => {
 												setConfirming(null);
-												setEditing(transaction.id);
+												setEditing(editing === transaction.id ? null : transaction.id);
 											}}
 											aria-label={`Edit payment from ${fromName} to ${toName}`}
+											aria-expanded={editing === transaction.id}
 											title="Edit payment"
-											className="shrink-0 text-muted-foreground">
+											className="shrink-0 rounded-full text-muted-foreground">
 											<Pencil aria-hidden="true" className="size-4" />
 										</Button>
 									)}
-									{canEdit && confirming !== transaction.id && editing !== transaction.id && (
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon-sm"
-											onClick={() => {
-												remove.reset();
-												setEditing(null);
-												setConfirming(transaction.id);
-											}}
-											aria-label={`Delete payment from ${fromName} to ${toName}`}
-											title="Delete payment"
-											className="shrink-0 text-muted-foreground">
-											<Trash2 aria-hidden="true" className="size-4" />
-										</Button>
-									)}
 								</div>
-								{editing === transaction.id && (
-									<EditPaymentForm
-										groupId={groupId}
-										transaction={transaction}
-										onDone={() => setEditing(null)}
-									/>
-								)}
-								{confirming === transaction.id && (
-									<div className="mt-3 flex flex-col gap-2 border-t pt-3">
-										<p className="text-sm">
-											Delete this payment? Group balances will be recalculated and who owes whom may
-											change.
-										</p>
-										{remove.error && (
-											<p role="alert" className="text-sm text-destructive">
-												{errorMessage(remove.error)}
-											</p>
-										)}
-										<div className="flex justify-end gap-2">
-											<Button
-												type="button"
-												variant="ghost"
-												onClick={() => setConfirming(null)}
-												disabled={remove.isPending}>
-												Cancel
-											</Button>
-											<Button
-												type="button"
-												variant="destructive"
-												onClick={() => remove.mutate(transaction.id)}
-												disabled={remove.isPending}>
-												{remove.isPending ? "Deleting…" : "Delete payment"}
-											</Button>
-										</div>
-									</div>
-								)}
-							</Card>
+							</div>
+							{transaction.note && (
+								<p className="mt-2 text-sm break-words text-muted-foreground">{transaction.note}</p>
+							)}
+							{editing === transaction.id && (
+								<EditPaymentForm
+									groupId={groupId}
+									transaction={transaction}
+									onDone={() => setEditing(null)}
+									onDelete={() => {
+										remove.reset();
+										setConfirming(transaction.id);
+									}}
+								/>
+							)}
 						</li>
 					);
 				})}
 			</ul>
+			<DeleteConfirmationDialog
+				open={confirming !== null}
+				onOpenChange={(open) => {
+					if (!open) setConfirming(null);
+				}}
+				title="Delete payment?"
+				description="Group balances will be recalculated and who owes whom may change."
+				confirmLabel="Delete payment"
+				pending={remove.isPending}
+				error={remove.error ? errorMessage(remove.error) : undefined}
+				onConfirm={() => {
+					if (confirming) remove.mutate(confirming);
+				}}
+			/>
+
 			{newestFirst.length > PREVIEW_COUNT && (
 				<Button
 					type="button"
 					variant="ghost"
 					onClick={() => setShowAll(!showAll)}
-					className="self-center rounded-xl">
+					className="my-3 self-center rounded-xl">
 					{showAll ? "Show fewer" : `Show all ${newestFirst.length} payments`}
 				</Button>
 			)}
