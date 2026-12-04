@@ -3,9 +3,9 @@ import type { AppEnv } from "../index.ts";
 import { validateGroupAndTripParam, validateGroupParam } from "../middleware/validateParams.ts";
 import { db } from "../lib/db.ts";
 import { schema } from "@grocery-split/db";
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, getColumns, sum } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
-import { validator, type Trip } from "@grocery-split/validation";
+import { validator, type PopulatedTrip, type Trip } from "@grocery-split/validation";
 import { zValidator } from "../middleware/zValidator.ts";
 import { nanoid } from "../lib/nanoid.ts";
 import { firstOrNotFound } from "../lib/firstOrNotFound.ts";
@@ -27,20 +27,37 @@ const trips = new Hono<AppEnv<true>>()
 	// List all trips in the current group, newest first (id breaks ties so the order is stable)
 	.get("/", validateGroupParam, async (c) => {
 		const res = await db
-			.select()
+			.select({
+				...getColumns(schema.trip),
+				count: count(schema.item.id),
+				pricedCount: count(schema.item.price),
+				totalPrice: sum(schema.item.price).mapWith(Number)
+			})
 			.from(schema.trip)
 			.where(eq(schema.trip.groupId, c.var.groupId))
+			.leftJoin(schema.item, eq(schema.trip.id, schema.item.tripId))
+			.groupBy(schema.trip.id)
 			.orderBy(desc(schema.trip.createdAt), desc(schema.trip.id));
 
-		return c.json(res as Trip[]);
+		return c.json(res as PopulatedTrip[]);
 	})
 
 	// Getting trip by id
 	.get("/:tripId", validateGroupAndTripParam, async (c) => {
 		// We know the user must be a part of this group due to the enforceUserInGroup middleware
-		const res = await db.select().from(schema.trip).where(eq(schema.trip.id, c.var.tripId));
+		const res = await db
+			.select({
+				...getColumns(schema.trip),
+				count: count(schema.item.id),
+				pricedCount: count(schema.item.price),
+				totalPrice: sum(schema.item.price).mapWith(Number)
+			})
+			.from(schema.trip)
+			.leftJoin(schema.item, eq(schema.trip.id, schema.item.tripId))
+			.groupBy(schema.trip.id)
+			.where(eq(schema.trip.id, c.var.tripId));
 
-		return c.json(firstOrNotFound(res) as Trip);
+		return c.json(firstOrNotFound(res) as PopulatedTrip);
 	})
 
 	// Creating trips

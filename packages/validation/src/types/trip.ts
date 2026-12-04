@@ -10,3 +10,15 @@ export interface Trip {
 	createdAt: number;
 	createdById: User["id"];
 }
+
+export interface PopulatedTrip {
+	id: ID;
+	name: string;
+	paidById: User["id"] | null;
+	groupId: Group["id"];
+	createdAt: number;
+	createdById: User["id"];
+	count: number;
+	pricedCount: number;
+	totalPrice: number;
+}
