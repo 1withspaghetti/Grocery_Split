@@ -76,6 +76,10 @@ function GroupBalances() {
 				</p>
 			)}
 			<h2 className="font-heading text-lg font-semibold">Who owes who</h2>
+			<p className="text-sm text-muted-foreground">
+				Balances update when paid trips or payments change. If someone has paid too much, the
+				difference is owed back to them.
+			</p>
 			{simplifiedNote && <p className="text-sm text-muted-foreground">{simplifiedNote}</p>}
 			{debts.length === 0 ? (
 				<EmptyState

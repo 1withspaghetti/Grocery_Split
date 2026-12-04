@@ -1,11 +1,12 @@
 import z from "zod";
 import { idValidator } from "./id.ts";
+import { money } from "./money.ts";
 
 export const item = z.strictObject({
 	name: z.string().min(1).max(128),
 	quantity: z.string().max(128).nullable(),
 	notes: z.string().max(1024).nullable(),
-	price: z.number().min(0).max(99_999).nullable(),
+	price: money.nullable(),
 	tripId: idValidator.nullable()
 });
 

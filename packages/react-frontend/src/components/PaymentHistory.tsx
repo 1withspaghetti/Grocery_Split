@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { parseResponse } from "hono/client";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
+import EditPaymentForm from "@/components/EditPaymentForm";
 import type { Transaction, User } from "@grocery-split/validation";
 import { Card } from "@/components/ui/card";
 import { UserAvatar } from "@/components/ui/avatar";
@@ -26,6 +27,7 @@ function PaymentHistory({ groupId, transactions, memberById, currentUserId }: Pa
 	const [showAll, setShowAll] = useState(false);
 	// The payment asking "Delete this payment?"
 	const [confirming, setConfirming] = useState<string | null>(null);
+	const [editing, setEditing] = useState<string | null>(null);
 	const newestFirst = [...transactions].sort(
 		(a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id)
 	);
@@ -57,10 +59,7 @@ function PaymentHistory({ groupId, transactions, memberById, currentUserId }: Pa
 					const to = memberById.get(transaction.toId);
 					const fromName = from?.name ?? "Former member";
 					const toName = to?.name ?? "Former member";
-					// Only the people in the payment, or whoever logged it, can delete it
-					const canDelete =
-						currentUserId !== undefined &&
-						[transaction.fromId, transaction.toId, transaction.createdById].includes(currentUserId);
+					const canEdit = currentUserId !== undefined && currentUserId === transaction.fromId;
 					return (
 						<li key={transaction.id}>
 							<Card className="gap-0 rounded-2xl p-3 shadow-sm sm:p-4">
@@ -85,13 +84,29 @@ function PaymentHistory({ groupId, transactions, memberById, currentUserId }: Pa
 									<p className="font-heading text-base font-bold tabular-nums">
 										{formatPrice(transaction.amount)}
 									</p>
-									{canDelete && confirming !== transaction.id && (
+									{canEdit && confirming !== transaction.id && editing !== transaction.id && (
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											onClick={() => {
+												setConfirming(null);
+												setEditing(transaction.id);
+											}}
+											aria-label={`Edit payment from ${fromName} to ${toName}`}
+											title="Edit payment"
+											className="shrink-0 text-muted-foreground">
+											<Pencil aria-hidden="true" className="size-4" />
+										</Button>
+									)}
+									{canEdit && confirming !== transaction.id && editing !== transaction.id && (
 										<Button
 											type="button"
 											variant="ghost"
 											size="icon-sm"
 											onClick={() => {
 												remove.reset();
+												setEditing(null);
 												setConfirming(transaction.id);
 											}}
 											aria-label={`Delete payment from ${fromName} to ${toName}`}
@@ -101,6 +116,13 @@ function PaymentHistory({ groupId, transactions, memberById, currentUserId }: Pa
 										</Button>
 									)}
 								</div>
+								{editing === transaction.id && (
+									<EditPaymentForm
+										groupId={groupId}
+										transaction={transaction}
+										onDone={() => setEditing(null)}
+									/>
+								)}
 								{confirming === transaction.id && (
 									<div className="mt-3 flex flex-col gap-2 border-t pt-3">
 										<p className="text-sm">

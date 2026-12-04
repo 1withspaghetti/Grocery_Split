@@ -1,0 +1,45 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { parseResponse } from "hono/client";
+import type { Transaction } from "@grocery-split/validation";
+import PaymentForm, { type PaymentFields } from "@/components/PaymentForm";
+import { client } from "@/lib/client";
+import { errorMessage, transactionsQuery } from "@/lib/queries";
+
+export default function EditPaymentForm({
+	groupId,
+	transaction,
+	onDone
+}: {
+	groupId: string;
+	transaction: Transaction;
+	onDone: () => void;
+}) {
+	const queryClient = useQueryClient();
+	const save = useMutation({
+		mutationFn: (json: PaymentFields) =>
+			parseResponse(
+				client.api.groups[":groupId"].transactions[":transactionId"].$patch({
+					param: { groupId, transactionId: transaction.id },
+					json
+				})
+			),
+		onSuccess: () => {
+			void queryClient.invalidateQueries({ queryKey: transactionsQuery(groupId).queryKey });
+			onDone();
+		}
+	});
+	return (
+		<div className="mt-3">
+			<PaymentForm
+				label="Edit payment"
+				submitLabel="Save payment"
+				initialAmount={transaction.amount}
+				initialNote={transaction.note}
+				pending={save.isPending}
+				saveError={save.error ? errorMessage(save.error) : null}
+				onSubmit={(fields) => save.mutate(fields)}
+				onCancel={onDone}
+			/>
+		</div>
+	);
+}

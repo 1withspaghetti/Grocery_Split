@@ -66,6 +66,8 @@ const transactions = new Hono<AppEnv<true>>()
 	.post("/", validateGroupParam, zValidator("json", validator.transaction), async (c) => {
 		const { user } = c.var.session;
 		const data = c.req.valid("json");
+		if (data.fromId !== user.id)
+			throw new HTTPException(403, { message: "Only the payer can record a payment" });
 
 		await Promise.all([
 			validateUserId(c.var.groupId, data.fromId),
@@ -91,9 +93,12 @@ const transactions = new Hono<AppEnv<true>>()
 		validateGroupAndTransactionParam,
 		zValidator("json", validator.transaction.partial()),
 		async (c) => {
+			const { user } = c.var.session;
 			const data = c.req.valid("json");
 			if (Object.keys(data).length == 0)
 				throw new HTTPException(400, { message: "Nothing to update" });
+			if (data.fromId !== undefined && data.fromId !== user.id)
+				throw new HTTPException(403, { message: "Only the payer can edit a payment" });
 
 			if (data.fromId !== undefined) await validateUserId(c.var.groupId, data.fromId);
 			if (data.toId !== undefined) await validateUserId(c.var.groupId, data.toId);
@@ -101,16 +106,31 @@ const transactions = new Hono<AppEnv<true>>()
 			const res = await db
 				.update(schema.transaction)
 				.set(data)
-				.where(eq(schema.transaction.id, c.var.transactionId))
+				.where(
+					and(
+						eq(schema.transaction.id, c.var.transactionId),
+						eq(schema.transaction.fromId, user.id)
+					)
+				)
 				.returning();
 
-			return c.json(firstOrNotFound(res, "Transaction Not Found") as Transaction);
+			if (!res.length)
+				throw new HTTPException(403, { message: "Only the payer can edit a payment" });
+			return c.json(res[0] as Transaction);
 		}
 	)
 
 	// Delete a transaction from the group
 	.delete("/:transactionId", validateGroupAndTransactionParam, async (c) => {
-		await db.delete(schema.transaction).where(eq(schema.transaction.id, c.var.transactionId));
+		const { user } = c.var.session;
+		const deleted = await db
+			.delete(schema.transaction)
+			.where(
+				and(eq(schema.transaction.id, c.var.transactionId), eq(schema.transaction.fromId, user.id))
+			)
+			.returning();
+		if (!deleted.length)
+			throw new HTTPException(403, { message: "Only the payer can delete a payment" });
 
 		return c.body(null, 204);
 	});

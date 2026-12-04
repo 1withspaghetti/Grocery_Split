@@ -1,9 +1,10 @@
 import z from "zod";
 import { idValidator } from "./id.ts";
+import { money } from "./money.ts";
 
 export const transaction = z.strictObject({
 	note: z.string().max(1024).nullable(),
-	amount: z.number().min(0).max(99_999),
+	amount: money,
 	fromId: idValidator,
 	toId: idValidator
 });

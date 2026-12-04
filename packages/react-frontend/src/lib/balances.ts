@@ -38,22 +38,45 @@ export function calculateBalances(
 		for (const item of tripItems.get(trip.id) ?? []) {
 			if (item.price === null) continue; // Not priced yet
 
-			const totalParts = item.wantedBy.reduce((sum, share) => sum + share.parts, 0);
-			if (totalParts === 0) continue;
-
-			for (const share of item.wantedBy) {
-				addOwed(share.userId, trip.paidById, (item.price * 100 * share.parts) / totalParts);
+			const totalParts = item.wantedBy.reduce((sum, share) => sum + BigInt(share.parts), 0n);
+			if (totalParts === 0n) continue;
+			// Allocate whole cents by largest remainder; IDs break ties independently of input order.
+			// BigInt keeps the multiplication exact even for the largest allowed share counts.
+			const priceCents = BigInt(Math.round(item.price * 100));
+			const allocations = item.wantedBy.map((share) => {
+				const weighted = priceCents * BigInt(share.parts);
+				return {
+					userId: share.userId,
+					cents: weighted / totalParts,
+					remainder: weighted % totalParts
+				};
+			});
+			const allocated = allocations.reduce((sum, share) => sum + share.cents, 0n);
+			allocations.sort((a, b) =>
+				a.remainder === b.remainder
+					? a.userId < b.userId
+						? -1
+						: a.userId > b.userId
+							? 1
+							: 0
+					: a.remainder > b.remainder
+						? -1
+						: 1
+			);
+			const remaining = Number(priceCents - allocated);
+			for (const [index, share] of allocations.entries()) {
+				addOwed(share.userId, trip.paidById, Number(share.cents) + (index < remaining ? 1 : 0));
 			}
 		}
 	}
 
 	for (const transaction of transactions) {
-		addOwed(transaction.fromId, transaction.toId, -transaction.amount * 100);
+		addOwed(transaction.fromId, transaction.toId, -Math.round(transaction.amount * 100));
 	}
 
 	// Net each pair out, so two people never owe each other at the same time
 	const debts: Debt[] = [];
-	const totals = new Map<string, number>();
+	const totalsInCents = new Map<string, number>();
 	const memberIds = new Set([
 		...owed.keys(),
 		...[...owed.values()].flatMap((row) => [...row.keys()])
@@ -62,18 +85,21 @@ export function calculateBalances(
 
 	for (const [index, a] of ids.entries()) {
 		for (const b of ids.slice(index + 1)) {
-			const cents = Math.round((owed.get(a)?.get(b) ?? 0) - (owed.get(b)?.get(a) ?? 0));
+			const cents = (owed.get(a)?.get(b) ?? 0) - (owed.get(b)?.get(a) ?? 0);
 			if (cents === 0) continue;
 
 			const [fromId, toId] = cents > 0 ? [a, b] : [b, a];
 			const amount = Math.abs(cents) / 100;
 			debts.push({ fromId, toId, amount });
-			totals.set(fromId, (totals.get(fromId) ?? 0) - amount);
-			totals.set(toId, (totals.get(toId) ?? 0) + amount);
+			totalsInCents.set(fromId, (totalsInCents.get(fromId) ?? 0) - Math.abs(cents));
+			totalsInCents.set(toId, (totalsInCents.get(toId) ?? 0) + Math.abs(cents));
 		}
 	}
 
-	return { debts: debts.sort((a, b) => b.amount - a.amount), totals };
+	return {
+		debts: debts.sort((a, b) => b.amount - a.amount),
+		totals: new Map([...totalsInCents].map(([id, cents]) => [id, cents / 100]))
+	};
 }
 
 // Turns everyone's totals into the fewest payments that settle the group.
