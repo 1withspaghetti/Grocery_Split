@@ -396,7 +396,7 @@ test.describe("group shopping list", () => {
 	test("allows table view on an empty trip", async ({ page }) => {
 		await page.getByRole("link", { name: "Trips", exact: true }).click();
 		await page.getByRole("button", { name: "Create a trip" }).click();
-		await page.getByRole("textbox", { name: "Trip name" }).fill("Empty Test Trip");
+		await page.getByRole("textbox", { name: "Trip name", exact: true }).fill("Empty Test Trip");
 		await page.getByRole("button", { name: "Add", exact: true }).click();
 		await page.getByRole("link", { name: /Empty Test Trip/ }).click();
 		await page.getByRole("button", { name: "Table view" }).click();

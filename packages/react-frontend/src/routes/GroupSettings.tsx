@@ -7,14 +7,7 @@ import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle
-} from "@/components/ui/dialog";
+import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
 import { authClient, client } from "@/lib/client";
 import { errorMessage, groupQuery, groupsQuery, membersQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -221,53 +214,27 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 						? "Permanently delete this group and all its data."
 						: "Only the group owner can delete this group."}
 				</p>
-				<Dialog
+				<Button
+					type="button"
+					variant="destructive"
+					disabled={!isOwner}
+					onClick={() => {
+						remove.reset();
+						setDeleteOpen(true);
+					}}
+					className="h-11 w-full rounded-xl font-semibold">
+					Delete group
+				</Button>
+				<DeleteConfirmationDialog
 					open={deleteOpen}
-					onOpenChange={(open) => {
-						if (!remove.isPending) {
-							setDeleteOpen(open);
-							if (open) remove.reset();
-						}
-					}}>
-					<Button
-						type="button"
-						variant="destructive"
-						disabled={!isOwner}
-						onClick={() => setDeleteOpen(true)}
-						className="h-11 w-full rounded-xl font-semibold">
-						Delete group
-					</Button>
-					<DialogContent showCloseButton={!remove.isPending}>
-						<DialogHeader>
-							<DialogTitle>Delete {group.name}?</DialogTitle>
-							<DialogDescription>
-								This permanently deletes the group, its trips, items, and payments for all members.
-								This cannot be undone.
-							</DialogDescription>
-						</DialogHeader>
-						{remove.error && (
-							<p role="alert" className="text-sm text-destructive">
-								{errorMessage(remove.error)}
-							</p>
-						)}
-						<DialogFooter>
-							<Button
-								type="button"
-								variant="outline"
-								disabled={remove.isPending}
-								onClick={() => setDeleteOpen(false)}>
-								Cancel
-							</Button>
-							<Button
-								type="button"
-								variant="destructive"
-								disabled={remove.isPending}
-								onClick={() => remove.mutate()}>
-								{remove.isPending ? "Deleting…" : "Delete group"}
-							</Button>
-						</DialogFooter>
-					</DialogContent>
-				</Dialog>
+					onOpenChange={setDeleteOpen}
+					title={`Delete ${group.name}?`}
+					description="This permanently deletes the group, its trips, items, and payments for all members. This cannot be undone."
+					confirmLabel="Delete group"
+					pending={remove.isPending}
+					error={remove.error ? errorMessage(remove.error) : undefined}
+					onConfirm={() => remove.mutate()}
+				/>
 			</Card>
 		</div>
 	);

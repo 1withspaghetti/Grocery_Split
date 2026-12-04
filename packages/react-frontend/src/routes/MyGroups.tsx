@@ -33,15 +33,17 @@ function GroupCard({
 					<div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-muted font-heading font-semibold text-muted-foreground sm:size-10">
 						{group.name[0]}
 					</div>
-					<div className="min-w-0 flex-1">
+					<div className="flex min-h-13 min-w-0 flex-1 flex-col justify-center sm:min-h-14">
 						<h2 className="truncate text-sm font-semibold sm:text-base" title={group.name}>
 							{group.name}
 						</h2>
-						<AvatarGroup className="mt-2 min-h-6">
-							{otherMembers?.map((member) => (
-								<UserAvatar key={member.id} user={member} size="sm" />
-							))}
-						</AvatarGroup>
+						{otherMembers && otherMembers.length > 0 && (
+							<AvatarGroup className="mt-2 min-h-6">
+								{otherMembers.map((member) => (
+									<UserAvatar key={member.id} user={member} size="sm" />
+								))}
+							</AvatarGroup>
+						)}
 					</div>
 					<ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
 				</div>

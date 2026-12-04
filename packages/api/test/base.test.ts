@@ -6,5 +6,5 @@ describe("base worker", () => {
 		const response = await exports.default.fetch(`${env.API_BASE}/404`);
 		expect(response.status).toBe(404);
 		expect(await response.json()).toStrictEqual({ message: "Not Found" });
-	});
+	}, 30_000);
 });

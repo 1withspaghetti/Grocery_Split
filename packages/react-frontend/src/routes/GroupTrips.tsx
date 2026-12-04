@@ -1,16 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCart, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { errorMessage, itemsQuery, tripsQuery } from "@/lib/queries";
 import { cn, formatPrice } from "@/lib/utils";
 import AddButton from "@/components/AddButton";
 import EmptyState from "@/components/EmptyState";
-import InlineNameForm from "@/components/InlineNameForm";
+import InlineTripForm from "@/components/InlineTripForm";
+import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
 import { client } from "@/lib/client";
 import { parseResponse } from "hono/client";
-import { useState, type ReactNode } from "react";
-import type { Trip } from "@grocery-split/validation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { validator, type Trip } from "@grocery-split/validation";
 
 function TripStatusBadge({
 	children,
@@ -22,7 +25,7 @@ function TripStatusBadge({
 	return (
 		<span
 			className={cn(
-				"flex h-9 w-32 shrink-0 items-center justify-center rounded-md px-2 text-center text-xs font-semibold",
+				"flex min-h-9 shrink-0 items-center justify-center rounded-md px-3 text-center text-xs font-semibold",
 				complete ? "bg-emerald-100 text-emerald-800" : "bg-orange-100 text-orange-800"
 			)}>
 			{children}
@@ -30,87 +33,190 @@ function TripStatusBadge({
 	);
 }
 
-interface TripCardProps {
-	groupId: string;
-	trip: Trip;
+function TripNameEditor({ groupId, trip }: { groupId: string; trip: Trip }) {
+	const queryClient = useQueryClient();
+	const [name, setName] = useState(trip.name);
+	const savedName = useRef(trip.name);
+	const editing = useRef(false);
+	const cancelled = useRef(false);
+	const dirty = useRef(false);
+	useEffect(() => {
+		if (!editing.current && !dirty.current) {
+			savedName.current = trip.name;
+			setName(trip.name);
+		}
+	}, [trip.name]);
+	const save = useMutation({
+		mutationFn: (name: string) =>
+			parseResponse(
+				client.api.groups[":groupId"].trips[":tripId"].$patch({
+					param: { groupId, tripId: trip.id },
+					json: { name }
+				})
+			),
+		onSuccess: async (saved) => {
+			dirty.current = false;
+			savedName.current = saved.name;
+			setName(saved.name);
+			await queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
+		},
+		onError: async () => {
+			try {
+				const latest = await parseResponse(
+					client.api.groups[":groupId"].trips[":tripId"].$get({
+						param: { groupId, tripId: trip.id }
+					})
+				);
+				savedName.current = latest.name;
+			} catch {
+				// Keep the last confirmed name if the server cannot be reached.
+			}
+			dirty.current = false;
+			setName(savedName.current);
+			await queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
+		}
+	});
+	function commit() {
+		editing.current = false;
+		if (cancelled.current) {
+			cancelled.current = false;
+			return;
+		}
+		if (!dirty.current) {
+			setName(savedName.current);
+			return;
+		}
+		const result = validator.trip.safeParse({ name: name.trim() });
+		if (!result.success) {
+			dirty.current = false;
+			setName(savedName.current);
+			return;
+		}
+		if (result.data.name === savedName.current) {
+			dirty.current = false;
+			setName(savedName.current);
+			return;
+		}
+		save.mutate(result.data.name);
+	}
+	return (
+		<div className="relative min-w-0 flex-1">
+			<Input
+				aria-label={`Trip name for ${trip.name}`}
+				value={name}
+				onFocus={() => {
+					editing.current = true;
+				}}
+				onChange={(event) => {
+					dirty.current = true;
+					setName(event.target.value);
+				}}
+				onBlur={commit}
+				onKeyDown={(event) => {
+					if (event.key === "Enter") {
+						event.preventDefault();
+						event.currentTarget.blur();
+					}
+					if (event.key === "Escape") {
+						cancelled.current = true;
+						dirty.current = false;
+						setName(savedName.current);
+						event.currentTarget.blur();
+					}
+				}}
+				maxLength={128}
+				disabled={save.isPending}
+				className="h-10 rounded-xl font-heading text-lg font-semibold md:text-lg"
+			/>
+		</div>
+	);
 }
 
-function TripCard({ groupId, trip }: TripCardProps) {
+function TripCard({ groupId, trip }: { groupId: string; trip: Trip }) {
 	const { data: items } = useQuery(itemsQuery(groupId, trip.id));
+	const queryClient = useQueryClient();
+	const [deleteOpen, setDeleteOpen] = useState(false);
+	const remove = useMutation({
+		mutationFn: () =>
+			parseResponse(
+				client.api.groups[":groupId"].trips[":tripId"].$delete({
+					param: { groupId, tripId: trip.id }
+				})
+			),
+		onSuccess: () => {
+			void queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
+			setDeleteOpen(false);
+		}
+	});
 	const pendingCount =
 		items?.filter((item) => item.price === null || item.wantedBy.length === 0).length ?? 0;
 	const total = items?.reduce((sum, item) => sum + (item.price ?? 0), 0) ?? 0;
 
 	return (
-		<Link
-			to={`/groups/${groupId}/trips/${trip.id}`}
-			className="min-w-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-			<Card className="gap-4 rounded-2xl p-4 shadow-sm transition-colors hover:bg-muted/30 sm:p-5">
-				<div className="flex items-center justify-between gap-3">
-					<div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-						<ShoppingCart aria-hidden="true" className="size-5" />
-					</div>
-					<div className="flex flex-wrap justify-end gap-2">
-						{items && pendingCount > 0 ? (
-							<TripStatusBadge>{pendingCount} pending</TripStatusBadge>
-						) : !trip.paidById ? (
-							<TripStatusBadge>Not paid yet</TripStatusBadge>
-						) : items ? (
-							<TripStatusBadge complete>All priced</TripStatusBadge>
-						) : null}
-					</div>
+		<>
+			<Card className="gap-4 rounded-2xl p-4 shadow-sm sm:p-5">
+				<div className="flex min-w-0 items-center justify-between gap-3">
+					<TripNameEditor groupId={groupId} trip={trip} />
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						className="shrink-0 text-destructive"
+						aria-label={`Delete ${trip.name}`}
+						onClick={() => {
+							remove.reset();
+							setDeleteOpen(true);
+						}}>
+						<Trash2 aria-hidden="true" className="size-4" />
+					</Button>
 				</div>
-				<div>
-					<h2 className="font-heading text-lg font-semibold break-words">{trip.name}</h2>
-					<p className="mt-1 text-sm text-muted-foreground">
-						<time dateTime={new Date(trip.createdAt).toString()}>
-							{new Date(trip.createdAt).toLocaleDateString("en-US", {
-								weekday: "short",
-								month: "short",
-								day: "numeric"
-							})}
-						</time>
-						{items && ` · ${items.length} ${items.length === 1 ? "item" : "items"}`}
-					</p>
-				</div>
-				{items && (
-					<div className="flex items-center justify-between gap-3 border-t pt-3">
-						<p className="font-heading text-xl font-bold tabular-nums">{formatPrice(total)}</p>
+				<Link
+					to={`/groups/${groupId}/trips/${trip.id}`}
+					aria-label={`View ${trip.name}`}
+					className="flex min-w-0 items-center justify-between gap-2 rounded-lg border-t pt-3 focus-visible:outline-2 focus-visible:outline-ring">
+					<div className="flex min-w-0 flex-wrap items-center gap-x-2">
+						{items && (
+							<>
+								<span className="font-heading text-xl font-bold tabular-nums">
+									{formatPrice(total)}
+								</span>
+								<span className="text-sm text-muted-foreground">
+									{items.length} {items.length === 1 ? "item" : "items"}
+								</span>
+							</>
+						)}
 					</div>
-				)}
+					{items && pendingCount > 0 ? (
+						<TripStatusBadge>{pendingCount} pending</TripStatusBadge>
+					) : !trip.paidById ? (
+						<TripStatusBadge>Not paid yet</TripStatusBadge>
+					) : items ? (
+						<TripStatusBadge complete>All priced</TripStatusBadge>
+					) : null}
+				</Link>
 			</Card>
-		</Link>
+			<DeleteConfirmationDialog
+				open={deleteOpen}
+				onOpenChange={setDeleteOpen}
+				title={`Delete ${trip.name}?`}
+				description="This permanently deletes the trip. Its items will return to the group shopping list. This cannot be undone."
+				confirmLabel="Delete trip"
+				pending={remove.isPending}
+				error={remove.error ? errorMessage(remove.error) : undefined}
+				onConfirm={() => remove.mutate()}
+			/>
+		</>
 	);
 }
 
 function GroupTrips() {
 	const { groupId = "" } = useParams();
 	const { data: trips, error, isPending } = useQuery(tripsQuery(groupId));
-	const queryClient = useQueryClient();
 	const [adding, setAdding] = useState(false);
-	const create = useMutation({
-		mutationFn: (name: string) =>
-			parseResponse(
-				client.api.groups[":groupId"].trips.$post({ param: { groupId }, json: { name } })
-			),
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: tripsQuery(groupId).queryKey });
-			setAdding(false);
-		}
-	});
-
 	return (
 		<>
 			<section aria-label="Group trips" className="grid grid-cols-1 gap-3 sm:gap-4">
-				{adding && (
-					<InlineNameForm
-						placeholder="Trip name"
-						onCreate={create.mutate}
-						onCancel={() => setAdding(false)}
-						isPending={create.isPending}
-						error={create.error ? errorMessage(create.error) : undefined}
-					/>
-				)}
+				{adding && <InlineTripForm groupId={groupId} onCancel={() => setAdding(false)} />}
 				{isPending && <p className="text-sm text-muted-foreground">Loading trips…</p>}
 				{error && (
 					<p role="alert" className="text-sm text-destructive">

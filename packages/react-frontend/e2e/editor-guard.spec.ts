@@ -29,7 +29,7 @@ test("group drafts guard outside clicks and allow joining", async ({ page }) => 
 test("trip drafts protect the form and clean clicks only dismiss", async ({ page }) => {
 	await page.goto(`/groups/${apartment4B.id}/trips`);
 	await page.getByRole("button", { name: "Create a trip" }).click();
-	const name = page.getByRole("textbox", { name: "Trip name" });
+	const name = page.getByRole("textbox", { name: "Trip name", exact: true });
 	await name.fill("Draft trip");
 	await page.getByRole("link", { name: "List", exact: true }).click();
 	await expect(name).toHaveValue("Draft trip");
@@ -119,7 +119,7 @@ test("trip name is disabled while saving and recovers on failure", async ({ page
 	});
 	await page.goto(`/groups/${apartment4B.id}/trips`);
 	await page.getByRole("button", { name: "Create a trip" }).click();
-	const name = page.getByRole("textbox", { name: "Trip name" });
+	const name = page.getByRole("textbox", { name: "Trip name", exact: true });
 	await name.fill("Pending trip");
 	await page.getByRole("button", { name: "Add", exact: true }).click();
 	await expect(name).toBeDisabled();
