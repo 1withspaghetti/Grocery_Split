@@ -20,5 +20,5 @@ export interface PopulatedTrip {
 	createdById: User["id"];
 	count: number;
 	pricedCount: number;
-	totalPrice: number;
+	totalPrice: number | null; // null when there are no prices
 }

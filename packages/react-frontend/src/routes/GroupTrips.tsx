@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import { ShoppingCart, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { errorMessage, itemsQuery, tripsQuery } from "@/lib/queries";
+import { errorMessage, tripsQuery } from "@/lib/queries";
 import { cn, formatPrice } from "@/lib/utils";
 import AddButton from "@/components/AddButton";
 import EmptyState from "@/components/EmptyState";
@@ -13,7 +13,7 @@ import { parseResponse } from "hono/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { validator, type Trip } from "@grocery-split/validation";
+import { validator, type PopulatedTrip, type Trip } from "@grocery-split/validation";
 
 function TripStatusBadge({
 	children,
@@ -132,8 +132,7 @@ function TripNameEditor({ groupId, trip }: { groupId: string; trip: Trip }) {
 	);
 }
 
-function TripCard({ groupId, trip }: { groupId: string; trip: Trip }) {
-	const { data: items } = useQuery(itemsQuery(groupId, trip.id));
+function TripCard({ groupId, trip }: { groupId: string; trip: PopulatedTrip }) {
 	const queryClient = useQueryClient();
 	const [deleteOpen, setDeleteOpen] = useState(false);
 	const remove = useMutation({
@@ -148,9 +147,6 @@ function TripCard({ groupId, trip }: { groupId: string; trip: Trip }) {
 			setDeleteOpen(false);
 		}
 	});
-	const pendingCount =
-		items?.filter((item) => item.price === null || item.wantedBy.length === 0).length ?? 0;
-	const total = items?.reduce((sum, item) => sum + (item.price ?? 0), 0) ?? 0;
 
 	return (
 		<>
@@ -175,22 +171,22 @@ function TripCard({ groupId, trip }: { groupId: string; trip: Trip }) {
 					aria-label={`View ${trip.name}`}
 					className="flex min-w-0 items-center justify-between gap-2 rounded-lg border-t pt-3 focus-visible:outline-2 focus-visible:outline-ring">
 					<div className="flex min-w-0 flex-wrap items-center gap-x-2">
-						{items && (
+						{trip.count !== undefined && (
 							<>
 								<span className="font-heading text-xl font-bold tabular-nums">
-									{formatPrice(total)}
+									{formatPrice(trip.totalPrice ?? 0)}
 								</span>
 								<span className="text-sm text-muted-foreground">
-									{items.length} {items.length === 1 ? "item" : "items"}
+									{trip.count} {trip.count === 1 ? "item" : "items"}
 								</span>
 							</>
 						)}
 					</div>
-					{items && pendingCount > 0 ? (
-						<TripStatusBadge>{pendingCount} pending</TripStatusBadge>
+					{trip.count !== undefined && trip.count > trip.pricedCount ? (
+						<TripStatusBadge>{trip.count - trip.pricedCount} pending</TripStatusBadge>
 					) : !trip.paidById ? (
 						<TripStatusBadge>Not paid yet</TripStatusBadge>
-					) : items ? (
+					) : trip.count > 0 ? (
 						<TripStatusBadge complete>All priced</TripStatusBadge>
 					) : null}
 				</Link>
