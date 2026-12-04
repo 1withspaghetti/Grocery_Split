@@ -207,15 +207,15 @@ export default function ShoppingTable({
 	}
 	return (
 		<div className="@container min-w-0">
-			<Table className="w-max min-w-full text-xs sm:text-sm">
+			<Table className="w-full min-w-[48rem] table-fixed text-xs sm:text-sm [&_th:not(:last-child)]:border-r [&_td:not(:last-child)]:border-r">
 				<TableHeader>
 					<TableRow>
-						<TableHead>Name</TableHead>
-						<TableHead>Quantity</TableHead>
-						<TableHead>Price</TableHead>
-						<TableHead>Notes</TableHead>
-						<TableHead>Trip</TableHead>
-						<TableHead>Members and shares</TableHead>
+						<TableHead className="w-[21%]">Name</TableHead>
+						<TableHead className="w-[13%]">Quantity</TableHead>
+						<TableHead className="w-[10%]">Price</TableHead>
+						<TableHead className="w-[22%]">Notes</TableHead>
+						<TableHead className="w-[16%]">Trip</TableHead>
+						<TableHead className="w-[18%]">Members and shares</TableHead>
 					</TableRow>
 				</TableHeader>
 				<TableBody>

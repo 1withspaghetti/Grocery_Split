@@ -26,13 +26,13 @@ function ShoppingList({
 		<Table className="table-fixed text-xs sm:text-sm">
 			<TableHeader>
 				<TableRow className="text-sm">
-					<TableHead className="w-full">Name</TableHead>
+					<TableHead className="w-1/2 sm:w-3/5">Name</TableHead>
 					{displayField === "price" ? (
-						<TableHead className="w-20 text-right">Price</TableHead>
+						<TableHead className="w-1/4 text-right sm:w-1/5">Price</TableHead>
 					) : (
-						<TableHead className="w-20">Quantity</TableHead>
+						<TableHead className="w-1/4 sm:w-1/5">Quantity</TableHead>
 					)}
-					<TableHead className="w-20">Members</TableHead>
+					<TableHead className="w-1/4 sm:w-1/5">Members</TableHead>
 				</TableRow>
 			</TableHeader>
 			<TableBody>
@@ -52,15 +52,15 @@ function ShoppingList({
 							aria-expanded={editingItemId === item.id}
 							aria-label={`Edit ${item.name}`}
 							className="cursor-pointer focus-within:bg-muted/50">
-							<TableCell className="w-full truncate text-base font-semibold">{item.name}</TableCell>
+							<TableCell className="truncate text-base font-semibold">{item.name}</TableCell>
 							{displayField === "price" ? (
-								<TableCell className="w-20 truncate text-right">
+								<TableCell className="truncate text-right">
 									{item.price !== null ? formatPrice(item.price) : "-"}
 								</TableCell>
 							) : (
-								<TableCell className="w-20 truncate">{item.quantity}</TableCell>
+								<TableCell className="truncate">{item.quantity}</TableCell>
 							)}
-							<TableCell className="w-20 overflow-hidden">
+							<TableCell className="overflow-hidden">
 								<AvatarGroup aria-label="Sharing this item" className="max-w-20">
 									{item.wantedBy.slice(0, 2).map((wantedItem) => (
 										<UserAvatar key={wantedItem.userId} user={wantedItem.user} size="sm" />

@@ -28,7 +28,7 @@ export function ItemTableCells({
 	return (
 		<>
 			{(["name", "quantity", "price", "notes"] as const).map((field) => (
-				<TableCell key={field}>
+				<TableCell key={field} className="p-0">
 					<Input
 						aria-label={`${field[0]!.toUpperCase()}${field.slice(1)} for ${label}`}
 						value={values[field]}
@@ -40,19 +40,11 @@ export function ItemTableCells({
 							field === "name" || field === "quantity" ? 128 : field === "notes" ? 1024 : undefined
 						}
 						inputMode={field === "price" ? "decimal" : undefined}
-						className={
-							field === "name"
-								? "w-44"
-								: field === "quantity"
-									? "w-32"
-									: field === "price"
-										? "w-28"
-										: "w-52"
-						}
+						className="rounded-none border-transparent bg-transparent focus-visible:border-ring"
 					/>
 				</TableCell>
 			))}
-			<TableCell>
+			<TableCell className="p-0">
 				<select
 					aria-label={`Trip for ${label}`}
 					value={values.tripId}
@@ -60,7 +52,7 @@ export function ItemTableCells({
 					onFocus={() => onFocus?.("tripId")}
 					onChange={(event) => onChange("tripId", event.target.value)}
 					onBlur={(event) => onBlur?.("tripId", event.target.value)}
-					className="h-9 w-40 rounded-md border border-input bg-background px-2 text-sm">
+					className="h-9 w-full rounded-none border border-transparent bg-transparent px-2 text-sm focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-ring">
 					<option value="">No trip (main list)</option>
 					{trips.map((trip) => (
 						<option key={trip.id} value={trip.id}>
@@ -92,19 +84,24 @@ export function ItemSharesCell({
 }) {
 	const selected = members.filter((member) => shares[member.id] !== undefined);
 	return (
-		<TableCell>
+		<TableCell className="p-0">
 			<Popover.Root onOpenChange={onOpenChange}>
 				<Popover.Trigger
 					aria-label={`Edit shares for ${label}`}
 					disabled={disabled}
-					className="flex h-9 w-28 items-center gap-2 rounded-md px-1 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
-					<AvatarGroup>
-						{selected.slice(0, 2).map((member) => (
-							<UserAvatar key={member.id} user={member} size="sm" />
-						))}
-						{selected.length > 2 && <AvatarGroupCount>+{selected.length - 2}</AvatarGroupCount>}
-					</AvatarGroup>
-					{selected.length === 0 && <Users className="size-5 text-muted-foreground" />}
+					className="flex h-9 w-full items-center gap-2 px-3 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
+					{selected.length > 0 ? (
+						<AvatarGroup>
+							{selected.slice(0, 2).map((member) => (
+								<UserAvatar key={member.id} user={member} size="sm" />
+							))}
+							{selected.length > 2 && <AvatarGroupCount>+{selected.length - 2}</AvatarGroupCount>}
+						</AvatarGroup>
+					) : (
+						<span className="flex size-6 shrink-0 items-center justify-center">
+							<Users className="size-5 text-muted-foreground" />
+						</span>
+					)}
 					<ChevronDown className="size-4 text-muted-foreground" />
 				</Popover.Trigger>
 				<Popover.Portal>
