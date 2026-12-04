@@ -89,7 +89,10 @@ describe("trips routes", () => {
 				name: "Costco",
 				paidById: null,
 				createdById: "user000000000002",
-				createdAt: 946684800000
+				createdAt: 946684800000,
+				count: 1,
+				pricedCount: 0,
+				totalPrice: null
 			},
 			{
 				id: "trip000000000001",
@@ -97,7 +100,10 @@ describe("trips routes", () => {
 				name: "Trader Joes 10/8",
 				paidById: "user000000000001",
 				createdById: "user000000000001",
-				createdAt: 946684800000
+				createdAt: 946684800000,
+				count: 2,
+				pricedCount: 2,
+				totalPrice: 12.99
 			}
 		]);
 	});
@@ -113,7 +119,10 @@ describe("trips routes", () => {
 				name: "Food4Less",
 				paidById: null,
 				createdById: "user000000000002",
-				createdAt: 946684800000
+				createdAt: 946684800000,
+				count: 2,
+				pricedCount: 0,
+				totalPrice: null
 			}
 		]);
 	});
@@ -151,7 +160,10 @@ describe("trips routes", () => {
 			name: "Trader Joes 10/8",
 			paidById: "user000000000001",
 			createdById: "user000000000001",
-			createdAt: 946684800000
+			createdAt: 946684800000,
+			count: 2,
+			pricedCount: 2,
+			totalPrice: 12.99
 		});
 	});
 
@@ -165,7 +177,10 @@ describe("trips routes", () => {
 			name: "Food4Less",
 			paidById: null,
 			createdById: "user000000000002",
-			createdAt: 946684800000
+			createdAt: 946684800000,
+			count: 2,
+			pricedCount: 0,
+			totalPrice: null
 		});
 	});
 
@@ -237,7 +252,10 @@ describe("trips routes", () => {
 			name: "Test Trip",
 			paidById: null,
 			createdById: "user000000000001",
-			createdAt: createdTripAt
+			createdAt: createdTripAt,
+			count: 0,
+			pricedCount: 0,
+			totalPrice: null
 		});
 	});
 
@@ -335,7 +353,10 @@ describe("trips routes", () => {
 			name: "Test Trip edited",
 			paidById: null,
 			createdById: "user000000000001",
-			createdAt: createdTripAt
+			createdAt: createdTripAt,
+			count: 0,
+			pricedCount: 0,
+			totalPrice: null
 		});
 	});
 
