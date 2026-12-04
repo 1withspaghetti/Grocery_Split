@@ -23,6 +23,7 @@ const app = new Hono<AppEnv<false>>()
 			origin: c.env.FRONTEND_BASE,
 			credentials: true
 		});
+		console.log(c.env);
 		return corsMiddlewareHandler(c, next);
 	})
 
