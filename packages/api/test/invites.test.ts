@@ -156,7 +156,7 @@ describe("invites routes", () => {
 			"user000000000003"
 		]);
 	});
-	it("creates a twelve-hour code and replaces only the creator's code in the same group", async () => {
+	it("creates a one-week code and replaces only the creator's code in the same group", async () => {
 		const headers = await authTestHelper.getAuthHeaders({ userId: "user000000000002" });
 		const otherHeaders = await authTestHelper.getAuthHeaders({ userId: "user000000000003" });
 		const firstGroup = "/api/groups/group00000000001/invites";
@@ -175,8 +175,8 @@ describe("invites routes", () => {
 		const first = await api.post(firstGroup, { expires: before + 999999999 }, { headers });
 		expect(first.status).toBe(200);
 		const firstInvite = (await first.json()) as Invite;
-		expect(firstInvite.expires).toBeGreaterThanOrEqual(before + 12 * 60 * 60 * 1000);
-		expect(firstInvite.expires).toBeLessThanOrEqual(Date.now() + 12 * 60 * 60 * 1000);
+		expect(firstInvite.expires).toBeGreaterThanOrEqual(before + 7 * 24 * 60 * 60 * 1000);
+		expect(firstInvite.expires).toBeLessThanOrEqual(Date.now() + 7 * 24 * 60 * 60 * 1000);
 		const list = await api.get(firstGroup, { headers });
 		expect(list.status).toBe(200);
 		expect((await list.json()) as Invite[]).toEqual(
