@@ -182,13 +182,16 @@ function TripCard({ groupId, trip }: { groupId: string; trip: PopulatedTrip }) {
 							</>
 						)}
 					</div>
-					{trip.count !== undefined && trip.count > trip.pricedCount ? (
-						<TripStatusBadge>{trip.count - trip.pricedCount} pending</TripStatusBadge>
-					) : !trip.paidById ? (
-						<TripStatusBadge>Not paid yet</TripStatusBadge>
-					) : trip.count > 0 ? (
-						<TripStatusBadge complete>All priced</TripStatusBadge>
-					) : null}
+					{trip.count > 0 && trip.count > trip.pricedCount ? (
+						<TripStatusBadge>
+							{trip.count - trip.pricedCount} missing{" "}
+							{trip.count - trip.pricedCount == 1 ? "price" : "prices"}
+						</TripStatusBadge>
+					) : trip.paidById == null ? (
+						<TripStatusBadge>Missing Payer</TripStatusBadge>
+					) : (
+						<TripStatusBadge complete>Prices Entered</TripStatusBadge>
+					)}
 				</Link>
 			</Card>
 			<DeleteConfirmationDialog

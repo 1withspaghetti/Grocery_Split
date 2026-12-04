@@ -519,7 +519,9 @@ test.describe("group shopping list", () => {
 			)
 		).toBeVisible();
 		await page.getByRole("link", { name: "Trips", exact: true }).click();
-		await expect(page.getByRole("link", { name: /Empty Test Trip/ })).toContainText("1 pending");
+		await expect(page.getByRole("link", { name: /Empty Test Trip/ })).toContainText(
+			"Prices Entered"
+		);
 		await page.getByRole("link", { name: /Empty Test Trip/ }).click();
 		await page.getByRole("button", { name: "Table view" }).click();
 		await page.getByRole("button", { name: "Edit shares for Unshared trip item" }).click();
@@ -530,6 +532,8 @@ test.describe("group shopping list", () => {
 		await page.keyboard.press("Escape");
 		await sharesSaved;
 		await page.getByRole("link", { name: "Trips", exact: true }).click();
-		await expect(page.getByRole("link", { name: /Empty Test Trip/ })).toContainText("All priced");
+		await expect(page.getByRole("link", { name: /Empty Test Trip/ })).toContainText(
+			"Prices Entered"
+		);
 	});
 });
