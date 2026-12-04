@@ -37,8 +37,11 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 	const [ownerStatus, setOwnerStatus] = useState("");
 	const param = { groupId: group.id };
 	const isOwner = session?.user.id === group.ownerId;
-	// You can't hand ownership to yourself, so you're left out of the list
-	const otherMembers = members.filter((member) => member.id !== session?.user.id);
+	const sortedMembers = [...members].sort((a, b) => {
+		if (a.id === group.ownerId) return b.id === group.ownerId ? 0 : -1;
+		if (b.id === group.ownerId) return 1;
+		return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+	});
 
 	const rename = useMutation({
 		mutationFn: (name: string) =>
@@ -163,23 +166,24 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 								: "Only the current owner can hand this group to someone else."}
 						</p>
 						<div className="flex flex-col gap-2">
-							{otherMembers.length === 0 && (
+							{members.length <= 1 && (
 								<p className="text-sm text-muted-foreground">No other members yet.</p>
 							)}
-							{otherMembers.map((member) => (
+							{sortedMembers.map((member) => (
 								<label
 									key={member.id}
 									className={cn(
 										"flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring",
-										isOwner && "cursor-pointer",
+										isOwner && member.id !== group.ownerId && "cursor-pointer",
 										newOwner === member.id
 											? "border-primary bg-primary/5"
-											: isOwner && "hover:bg-muted/30"
+											: isOwner && member.id !== group.ownerId && "hover:bg-muted/30"
 									)}>
 									<input
 										type="radio"
 										name="owner"
 										value={member.id}
+										disabled={member.id === group.ownerId || member.id === session?.user.id}
 										checked={newOwner === member.id}
 										onChange={() => {
 											setNewOwner(member.id);

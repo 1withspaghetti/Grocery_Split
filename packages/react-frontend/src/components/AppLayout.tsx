@@ -10,7 +10,7 @@ export interface PageHandle {
 	title: string;
 	// Route pattern the back button links to, e.g. "/groups/:groupId/trips"
 	back: string;
-	layout?: "form";
+	layout?: "form" | "wide";
 	// Built from the group in the URL, shown once it has loaded
 	subtitle?: (group: { name: string }) => string;
 }
@@ -35,7 +35,11 @@ function AppLayout() {
 		<main
 			className={cn(
 				"mx-auto flex min-h-dvh w-full flex-col bg-background",
-				isForm ? "max-w-6xl" : "max-w-md gap-5 p-5"
+				isForm
+					? "max-w-6xl"
+					: page?.handle.layout === "wide"
+						? "max-w-6xl gap-4 p-3 sm:gap-6 sm:p-6 lg:p-8"
+						: "max-w-md gap-5 p-5"
 			)}>
 			{page && (
 				<header

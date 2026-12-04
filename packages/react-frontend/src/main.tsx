@@ -92,6 +92,7 @@ const router = createBrowserRouter([
 				handle: {
 					title: "Group settings",
 					back: "/groups/:groupId/list",
+					layout: "wide",
 					subtitle: ({ name }) => name
 				} satisfies PageHandle
 			}
