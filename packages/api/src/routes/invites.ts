@@ -52,7 +52,8 @@ const invitesJoin = new Hono<AppEnv<false>>()
 
 export { invitesJoin };
 
-const INVITE_LIFETIME = 1000 * 60 * 60 * 12;
+// Invite codes last a week
+const INVITE_LIFETIME = 1000 * 60 * 60 * 24 * 7;
 const inviteGenerator = customAlphabet(
 	"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
 	6
