@@ -15,10 +15,20 @@ import ItemSortSelect from "@/components/ItemSortSelect";
 import { errorMessage, itemsQuery } from "@/lib/queries";
 import { validator, type ItemSort, type PopulatedItem } from "@grocery-split/validation";
 
+const VIEW_STORAGE_KEY = "shopping-list-view";
+
+function readViewPreference(): "list" | "table" {
+	try {
+		return localStorage.getItem(VIEW_STORAGE_KEY) === "table" ? "table" : "list";
+	} catch {
+		return "list";
+	}
+}
+
 function GroupShoppingList() {
 	const { groupId, tripId } = useParams();
 	const showPrice = tripId !== undefined;
-	const [view, setView] = useState<"list" | "table">("list");
+	const [view, setView] = useState<"list" | "table">(readViewPreference);
 	const [editor, setEditor] = useState<string | "new" | null>(null);
 	const adding = editor === "new";
 	const queryClient = useQueryClient();
@@ -86,6 +96,11 @@ function GroupShoppingList() {
 								aria-pressed={mode === view}
 								onClick={() => {
 									setView(mode);
+									try {
+										localStorage.setItem(VIEW_STORAGE_KEY, mode);
+									} catch {
+										// The view still works when browser storage is unavailable.
+									}
 									setEditor(null);
 								}}
 								title={`${mode === "table" ? "Table" : "List"} view`}

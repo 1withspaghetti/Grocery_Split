@@ -9,6 +9,27 @@ test.describe("group shopping list", () => {
 		await expect(page.getByRole("button", { name: "Edit Orange Chicken" })).toBeVisible();
 	});
 
+	test("remembers the view across reloads and shopping lists", async ({ page }) => {
+		await page.getByRole("button", { name: "Table view" }).click();
+		await page.reload();
+		await expect(page.getByRole("button", { name: "Table view" })).toHaveAttribute(
+			"aria-pressed",
+			"true"
+		);
+		await page.getByRole("link", { name: "Trips", exact: true }).click();
+		await page.getByRole("region", { name: "Group trips" }).getByRole("link").first().click();
+		await expect(page.getByRole("button", { name: "Table view" })).toHaveAttribute(
+			"aria-pressed",
+			"true"
+		);
+		await page.getByRole("button", { name: "List view" }).click();
+		await page.reload();
+		await expect(page.getByRole("button", { name: "List view" })).toHaveAttribute(
+			"aria-pressed",
+			"true"
+		);
+	});
+
 	test("confirms item deletion in list and sheet views", async ({ page }) => {
 		for (const name of ["List deletion test", "Sheet deletion test"]) {
 			await page.getByRole("button", { name: "Add an item" }).click();
