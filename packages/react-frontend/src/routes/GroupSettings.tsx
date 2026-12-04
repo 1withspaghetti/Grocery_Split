@@ -1,5 +1,5 @@
-import { useId, useState, type FormEvent } from "react";
-import { validator, type Group, type User } from "@grocery-split/validation";
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { validator, type Group, type Invite, type User } from "@grocery-split/validation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseResponse } from "hono/client";
 import { useNavigate, useParams } from "react-router";
@@ -22,6 +22,7 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const [deleteOpen, setDeleteOpen] = useState(false);
+	const [copyStatus, setCopyStatus] = useState("");
 	const nameId = useId();
 	const [name, setName] = useState(group.name);
 	const [nameError, setNameError] = useState("");
@@ -34,6 +35,33 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 		if (a.id === group.ownerId) return b.id === group.ownerId ? 0 : -1;
 		if (b.id === group.ownerId) return 1;
 		return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+	});
+
+	const invites = useQuery({
+		queryKey: ["groups", group.id, "invites"],
+		queryFn: () => parseResponse(client.api.groups[":groupId"].invites.$get({ param }))
+	});
+	const invite = invites.data?.find((item) => item.createdById === session?.user.id);
+	useEffect(() => {
+		if (!invite) return;
+		const timer = window.setTimeout(
+			() => {
+				void queryClient.invalidateQueries({ queryKey: ["groups", group.id, "invites"] });
+			},
+			Math.max(1000, invite.expires - Date.now())
+		);
+		return () => window.clearTimeout(timer);
+	}, [invite, group.id, queryClient]);
+	const generateInvite = useMutation({
+		mutationFn: () => parseResponse(client.api.groups[":groupId"].invites.$post({ param })),
+		onSuccess: (created) => {
+			queryClient.setQueryData<Invite[]>(["groups", group.id, "invites"], (current) => [
+				...(current ?? []).filter((item) => item.createdById !== created.createdById),
+				created
+			]);
+			setCopyStatus("");
+			void queryClient.invalidateQueries({ queryKey: ["groups"] });
+		}
 	});
 
 	const rename = useMutation({
@@ -136,17 +164,50 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 					<Input
 						aria-label="Invite code"
 						placeholder="No code generated"
+						value={invite?.code ?? ""}
 						readOnly
 						className="h-11 rounded-xl"
 					/>
-					<Button type="button" variant="outline" disabled className="h-11 rounded-xl">
+					<Button
+						type="button"
+						variant="outline"
+						disabled={!invite}
+						className="h-11 rounded-xl"
+						onClick={() => {
+							if (invite && !navigator.clipboard) {
+								setCopyStatus("Couldn't copy the code. Select it to copy manually.");
+							} else if (invite)
+								void navigator.clipboard.writeText(invite.code).then(
+									() => setCopyStatus("Code copied."),
+									() => setCopyStatus("Couldn't copy the code. Select it to copy manually.")
+								);
+						}}>
 						Copy code
 					</Button>
 				</div>
-				<Button type="button" disabled className="h-11 w-full rounded-xl font-semibold">
+				<Button
+					type="button"
+					disabled={generateInvite.isPending || invites.isPending}
+					onClick={() => generateInvite.mutate()}
+					className="h-11 w-full rounded-xl font-semibold">
 					Generate code
 				</Button>
-				<p className="text-sm text-muted-foreground">Invite codes aren't available yet.</p>
+				<p className="text-sm text-muted-foreground">
+					{invite
+						? `Expires ${new Date(invite.expires).toLocaleString()}.`
+						: "Codes expire after 12 hours."}{" "}
+					Generating a new code replaces your previous code for this group.
+				</p>
+				{copyStatus && (
+					<p role="status" className="text-sm text-muted-foreground">
+						{copyStatus}
+					</p>
+				)}
+				{(invites.error || generateInvite.error) && (
+					<p role="alert" className="text-sm text-destructive">
+						{errorMessage((generateInvite.error || invites.error)!)}
+					</p>
+				)}
 			</Card>
 
 			<Card className="gap-0 rounded-2xl p-4 shadow-sm sm:p-5">

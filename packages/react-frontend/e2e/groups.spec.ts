@@ -88,6 +88,29 @@ test.describe("my groups", () => {
 		await expect(page.getByRole("heading", { name: "Group to delete" })).toHaveCount(0);
 	});
 
+	test("generates a code that survives reload and joins another user", async ({
+		page,
+		signInAs
+	}) => {
+		await signInAs(users.marilyn.id);
+		await page.goto("/groups/group00000000002/settings");
+		const codeInput = page.getByRole("textbox", { name: "Invite code" });
+		await expect(codeInput).toHaveValue("AAAAAA");
+		await page.getByRole("button", { name: "Generate code" }).click();
+		await expect(codeInput).not.toHaveValue("AAAAAA");
+		await expect(codeInput).toHaveValue(/^[a-zA-Z0-9]{6}$/);
+		const code = await codeInput.inputValue();
+		await page.reload();
+		await expect(codeInput).toHaveValue(code);
+		await signInAs(users.jake.id);
+		await page.goto("/groups");
+		await page.getByRole("button", { name: "Create a group" }).click();
+		await page.getByRole("textbox", { name: "Invite code" }).fill(code);
+		await page.locator("form").getByRole("button", { name: "Join group" }).click();
+		await page.getByRole("button", { name: "Join group" }).click();
+		await expect(page).toHaveURL(/\/groups\/group00000000002\/list/);
+	});
+
 	test("does not let a member delete the group", async ({ page, signInAs }) => {
 		await signInAs(users.marilyn.id);
 		await page.goto(`/groups/${apartment4B.id}/settings`);

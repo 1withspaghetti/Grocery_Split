@@ -7,7 +7,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { eq } from "drizzle-orm";
 import { applyD1Migrations } from "cloudflare:test";
 import { api } from "./utils";
-import type { User } from "@grocery-split/validation";
+import type { Invite, User } from "@grocery-split/validation";
 
 describe("invites routes", () => {
 	let authTestHelper: TestHelpers;
@@ -158,5 +158,51 @@ describe("invites routes", () => {
 			"user000000000002",
 			"user000000000003"
 		]);
+	});
+	it("creates a twelve-hour code and replaces only the creator's code in the same group", async () => {
+		const headers = await authTestHelper.getAuthHeaders({ userId: "user000000000002" });
+		const otherHeaders = await authTestHelper.getAuthHeaders({ userId: "user000000000003" });
+		const firstGroup = "/api/groups/group00000000001/invites";
+		const secondGroup = "/api/groups/group00000000002/invites";
+		const other = await api.post(firstGroup, {}, { headers: otherHeaders });
+		expect(other.status).toBe(200);
+		const otherInvite = (await other.json()) as Invite;
+		const before = Date.now();
+		const first = await api.post(firstGroup, { expires: before + 999999999 }, { headers });
+		expect(first.status).toBe(200);
+		const firstInvite = (await first.json()) as Invite;
+		expect(firstInvite.expires).toBeGreaterThanOrEqual(before + 12 * 60 * 60 * 1000);
+		expect(firstInvite.expires).toBeLessThanOrEqual(Date.now() + 12 * 60 * 60 * 1000);
+		const list = await api.get(firstGroup, { headers });
+		expect(list.status).toBe(200);
+		expect((await list.json()) as Invite[]).toEqual(
+			expect.arrayContaining([expect.objectContaining({ code: firstInvite.code })])
+		);
+		const second = await api.post(secondGroup, {}, { headers });
+		expect(second.status).toBe(200);
+		const secondInvite = (await second.json()) as Invite;
+		expect(secondInvite.code).not.toBe(firstInvite.code);
+		expect(await inviteExists(firstInvite.code)).toBe(true);
+		const replacement = await api.post(firstGroup, {}, { headers });
+		expect(replacement.status).toBe(200);
+		const replacementInvite = (await replacement.json()) as Invite;
+		expect(await inviteExists(firstInvite.code)).toBe(false);
+		expect(await inviteExists(replacementInvite.code)).toBe(true);
+		expect(await inviteExists(otherInvite.code)).toBe(true);
+		expect(await inviteExists(secondInvite.code)).toBe(true);
+		const joinOld = await api.post(
+			`/api/invites/${firstInvite.code}`,
+			{},
+			{ headers: otherHeaders }
+		);
+		expect(joinOld.status).toBe(404);
+		const join = await api.post(`/api/invites/${secondInvite.code}`, {}, { headers: otherHeaders });
+		expect(join.status).toBe(200);
+		const patch = await api.patch(
+			`${secondGroup}/${secondInvite.code}`,
+			{ expires: Date.now() + 999999999 },
+			{ headers }
+		);
+		expect(patch.status).toBe(404);
 	});
 });

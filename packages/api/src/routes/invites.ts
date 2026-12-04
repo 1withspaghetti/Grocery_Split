@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { validator, type Group, type Invite } from "@grocery-split/validation";
 import { schema } from "@grocery-split/db";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, gt } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "../index.ts";
 import { enforceAuth } from "../middleware/auth.ts";
@@ -47,7 +47,7 @@ const invitesJoin = new Hono<AppEnv<false>>()
 
 export { invitesJoin };
 
-const MAX_INVITE_EXPIRATION = 1000 * 60 * 60 * 24 * 30; // 30 Days
+const INVITE_LIFETIME = 1000 * 60 * 60 * 12;
 const inviteGenerator = customAlphabet(
 	"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
 	6
@@ -60,8 +60,8 @@ const invites = new Hono<AppEnv<true>>()
 		const res = await db
 			.select()
 			.from(schema.invite)
-			.where(eq(schema.invite.groupId, c.var.groupId))
-			.orderBy(desc(schema.trip.createdAt), desc(schema.trip.id));
+			.where(and(eq(schema.invite.groupId, c.var.groupId), gt(schema.invite.expires, Date.now())))
+			.orderBy(desc(schema.invite.createdAt), desc(schema.invite.code));
 
 		return c.json(res as Invite[]);
 	})
@@ -74,43 +74,24 @@ const invites = new Hono<AppEnv<true>>()
 	})
 
 	// Creating invite codes
-	.post("/", validateGroupParam, zValidator("json", validator.invite), async (c) => {
+	.post("/", validateGroupParam, async (c) => {
 		const { user } = c.var.session;
-		const data = c.req.valid("json");
-
-		const now = Date.now();
-		if (data.expires < now || data.expires > now + MAX_INVITE_EXPIRATION)
-			throw new HTTPException(400, { message: "Invalid Expiration " });
-
-		const res = await db
-			.insert(schema.invite)
-			.values({
-				...data,
-				code: inviteGenerator(),
-				groupId: c.var.groupId,
-				createdById: user.id
-			})
-			.returning();
-
-		return c.json(firstOrNotFound(res) as Invite);
-	})
-
-	// Updating an invite
-	.patch("/:code", validateGroupAndCodeParam, zValidator("json", validator.invite), async (c) => {
-		const data = c.req.valid("json");
-
-		const now = Date.now();
-		if (data.expires < now || data.expires > now + MAX_INVITE_EXPIRATION)
-			throw new HTTPException(400, { message: "Invalid Expiration " });
-
-		const res = await db
-			.update(schema.invite)
-			.set({
-				...data
-			})
-			.where(eq(schema.invite.code, c.var.code))
-			.returning();
-
+		const [, res] = await db.batch([
+			db
+				.delete(schema.invite)
+				.where(
+					and(eq(schema.invite.createdById, user.id), eq(schema.invite.groupId, c.var.groupId))
+				),
+			db
+				.insert(schema.invite)
+				.values({
+					code: inviteGenerator(),
+					groupId: c.var.groupId,
+					createdById: user.id,
+					expires: Date.now() + INVITE_LIFETIME
+				})
+				.returning()
+		]);
 		return c.json(firstOrNotFound(res) as Invite);
 	})
 
