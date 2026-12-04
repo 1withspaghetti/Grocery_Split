@@ -155,7 +155,19 @@ export default function ShoppingTable({
 	function newItemRow() {
 		return (
 			<Fragment>
-				<TableRow data-active-editor className="bg-muted/30">
+				<TableRow
+					data-active-editor
+					className="bg-muted/30"
+					onKeyDown={(event) => {
+						if (
+							event.key === "Enter" &&
+							event.target instanceof HTMLInputElement &&
+							event.currentTarget.contains(event.target)
+						) {
+							event.preventDefault();
+							if (!save.isPending) submit();
+						}
+					}}>
 					<ItemTableCells
 						label="New item"
 						values={draft}

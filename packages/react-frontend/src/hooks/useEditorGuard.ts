@@ -33,8 +33,9 @@ export function useEditorGuard(
 			setAnnouncement("");
 		}, 1800);
 	}, []);
-	const blocker = useBlocker(() => {
-		const shouldBlock = active && (dirty || pending) && !allowNavigation.current;
+	const blocker = useBlocker(({ historyAction }) => {
+		const shouldBlock =
+			historyAction !== "POP" && active && (dirty || pending) && !allowNavigation.current;
 		if (shouldBlock) highlight();
 		return shouldBlock;
 	});

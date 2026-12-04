@@ -170,7 +170,26 @@ export default function AutosaveItemRow({
 		});
 	}
 	return (
-		<TableRow>
+		<TableRow
+			onKeyDown={(event) => {
+				if (!event.currentTarget.contains(event.target as Node)) return;
+				if (event.target instanceof HTMLInputElement && event.key === "Enter") {
+					event.preventDefault();
+					event.target.blur();
+					return;
+				}
+				if (event.key !== "Tab") return;
+				const controls = Array.from(
+					event.currentTarget.querySelectorAll<HTMLElement>(
+						"input:not(:disabled), select:not(:disabled), button:not(:disabled)"
+					)
+				);
+				const index = controls.indexOf(event.target as HTMLElement);
+				if ((!event.shiftKey && index === controls.length - 1) || (event.shiftKey && index === 0)) {
+					event.preventDefault();
+					(event.shiftKey ? controls[controls.length - 1] : controls[0])?.focus();
+				}
+			}}>
 			<ItemTableCells
 				label={item.name}
 				values={values}

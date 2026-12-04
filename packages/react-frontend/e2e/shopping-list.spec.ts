@@ -282,6 +282,27 @@ test.describe("group shopping list", () => {
 		await expect(page.getByRole("button", { name: "Edit Table Oats" })).toContainText("4 bags");
 	});
 
+	test("sheet keyboard saves a new item and keeps tab within an existing row", async ({ page }) => {
+		await page.getByRole("button", { name: "Table view" }).click();
+		await page.getByRole("button", { name: "Add an item" }).click();
+		const name = page.getByLabel("Name for New item");
+		await name.fill("Keyboard oats");
+		await name.press("Tab");
+		await expect(page.getByLabel("Quantity for New item")).toBeFocused();
+		await page.getByLabel("Quantity for New item").press("Enter");
+		const savedName = page.getByLabel("Name for Keyboard oats");
+		await expect(savedName).toBeVisible();
+		await expect(page.getByRole("group", { name: "Editing new item" })).toHaveCount(0);
+		await savedName.fill("Keyboard rice");
+		await savedName.press("Enter");
+		await expect(savedName).not.toBeFocused();
+		const shares = page.getByRole("button", { name: "Edit shares for Keyboard rice" });
+		await expect(shares).toBeVisible();
+		await shares.focus();
+		await page.keyboard.press("Tab");
+		await expect(page.getByLabel("Name for Keyboard rice")).toBeFocused();
+	});
+
 	test("retries a new table item's shares without creating a duplicate", async ({ page }) => {
 		let attempts = 0;
 		const patches: unknown[] = [];

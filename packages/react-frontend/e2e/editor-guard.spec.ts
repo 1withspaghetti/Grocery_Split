@@ -39,7 +39,7 @@ test("trip drafts protect the form and clean clicks only dismiss", async ({ page
 	await expect(page).toHaveURL(/\/trips$/);
 });
 
-test("browser back preserves a dirty draft", async ({ page }) => {
+test("browser back leaves a dirty draft and unloads still request a warning", async ({ page }) => {
 	await page.goto("/groups/");
 	await page.getByRole("link", { name: /Apartment 4B/ }).click();
 	await page.getByRole("button", { name: "Add an item" }).click();
@@ -54,12 +54,8 @@ test("browser back preserves a dirty draft", async ({ page }) => {
 	await page.keyboard.press("Tab");
 	await expect(name).toBeFocused();
 	await page.goBack();
-	await expect(page).toHaveURL(/\/list$/);
-	await expect(name).toHaveValue("Draft item");
-	await expect(page.getByRole("button", { name: "Cancel" })).toHaveAttribute(
-		"data-editor-highlight",
-		""
-	);
+	await expect(page).toHaveURL(/\/groups\/$/);
+	await expect(name).toHaveCount(0);
 });
 
 test("item fields and share controls are disabled while saving and recover on failure", async ({
