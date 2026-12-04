@@ -216,7 +216,7 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 				<p className="text-sm text-muted-foreground">
 					{invite
 						? `Expires ${new Date(invite.expires).toLocaleString()}.`
-						: "Codes expire after 12 hours."}{" "}
+						: "Codes expire after 7 days."}{" "}
 					Generating a new code replaces your previous code for this group.
 				</p>
 				{copyStatus && (
