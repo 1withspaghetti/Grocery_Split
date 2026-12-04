@@ -1,4 +1,5 @@
 import { test, expect, users, apartment4B } from "./fixtures.ts";
+import { API_BASE } from "../playwright.config.ts";
 
 // User story (#16): As a roommate, I want to create a household group so that I can manage
 // grocery purchases with the people I live with.
@@ -105,11 +106,16 @@ test.describe("my groups", () => {
 		signInAs
 	}) => {
 		await signInAs(users.marilyn.id);
+		const initialInviteResponse = await page.request.post(
+			`${API_BASE}/api/groups/group00000000002/invites`
+		);
+		expect(initialInviteResponse.ok()).toBeTruthy();
+		const initialInvite = await initialInviteResponse.json();
 		await page.goto("/groups/group00000000002/settings");
 		const codeInput = page.getByRole("textbox", { name: "Invite code" });
-		await expect(codeInput).toHaveValue("AAAAAA");
+		await expect(codeInput).toHaveValue(initialInvite.code);
 		await page.getByRole("button", { name: "Generate code" }).click();
-		await expect(codeInput).not.toHaveValue("AAAAAA");
+		await expect(codeInput).not.toHaveValue(initialInvite.code);
 		await expect(codeInput).toHaveValue(/^[a-zA-Z0-9]{6}$/);
 		const code = await codeInput.inputValue();
 		await page.reload();
@@ -124,6 +130,11 @@ test.describe("my groups", () => {
 
 	test("shows invalid and already joined code warnings on the form", async ({ page, signInAs }) => {
 		await signInAs(users.jake.id);
+		const inviteResponse = await page.request.post(
+			`${API_BASE}/api/groups/${apartment4B.id}/invites`
+		);
+		expect(inviteResponse.ok()).toBeTruthy();
+		const invite = await inviteResponse.json();
 		await page.goto("/groups");
 		await page.getByRole("button", { name: "Create a group" }).click();
 		const form = page.locator("form");
@@ -136,7 +147,7 @@ test.describe("my groups", () => {
 		await input.fill("CCCCCC");
 		await form.getByRole("button", { name: "Join group" }).click();
 		await expect(form.getByRole("alert")).toHaveText("This invite code is invalid or has expired.");
-		await input.fill("BBBBBB");
+		await input.fill(invite.code);
 		await form.getByRole("button", { name: "Join group" }).click();
 		await expect(form.getByRole("alert")).toContainText("already a member");
 		await expect(page).toHaveURL(/\/groups\/?$/);
