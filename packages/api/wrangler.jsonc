@@ -32,8 +32,8 @@
 			"name": "grocery-split",
 			// Prod vars
 			"vars": {
-				"FRONTEND_BASE": "http://grocery-split.tyler.place/",
-				"API_BASE": "http://grocery-split-api.tyler.place/"
+				"FRONTEND_BASE": "https://grocery-split.tyler.place/",
+				"API_BASE": "https://grocery-split-api.tyler.place/"
 			},
 			"secrets": {
 				"required": ["BETTER_AUTH_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]
