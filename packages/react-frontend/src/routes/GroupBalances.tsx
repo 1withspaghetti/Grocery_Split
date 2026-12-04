@@ -104,10 +104,10 @@ function GroupBalances() {
 							const canPay = debt.fromId === session?.user.id;
 							return (
 								<li key={key} className="flex flex-col px-4 py-4 sm:px-5">
-									<div className="flex items-center gap-2">
-										<div className="flex min-w-0 flex-1 items-center gap-2">
+									<div className="@container flex items-center gap-2">
+										<div className="flex min-w-0 flex-1 items-center gap-[clamp(0.5rem,3cqw,1.5rem)]">
 											<BalancePerson user={from} />
-											<span className="shrink-0 text-sm text-muted-foreground">owed</span>
+											<span className="shrink-0 text-sm text-muted-foreground">owes</span>
 											<BalancePerson user={to} />
 										</div>
 										<p className="shrink-0 text-right font-heading text-base font-bold tabular-nums">

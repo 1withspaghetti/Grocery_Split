@@ -96,7 +96,7 @@ test("recalculates a settled purchase into a reverse debt after a price correcti
 	expect((await saved).ok()).toBeTruthy();
 	await page.getByRole("link", { name: "Balances", exact: true }).click();
 	const debt = page.getByRole("list", { name: "Who owes who" });
-	await expect(debt).toContainText(/Jake.*owed.*Marilyn/);
+	await expect(debt).toContainText(/Jake.*owes.*Marilyn/);
 	await expect(debt).toContainText("$4.00");
 	await expect(page.getByRole("button", { name: "Mark as paid to Marilyn" })).toBeVisible();
 	await page.reload();
@@ -132,7 +132,7 @@ test("recalculates a settled purchase into a reverse debt after a price correcti
 	await expect(deletePayment).toContainText("Group balances will be recalculated");
 	await deletePayment.getByRole("button", { name: "Delete payment", exact: true }).click();
 	await expect(page.getByRole("list", { name: "Who owes who" })).toContainText(
-		/Marilyn.*owed.*Jake/
+		/Marilyn.*owes.*Jake/
 	);
 	await expect(page.getByRole("list", { name: "Who owes who" })).toContainText("$6.00");
 	await page.getByRole("button", { name: "Mark as paid to Jake" }).click();
@@ -150,7 +150,7 @@ test("recalculates a settled purchase into a reverse debt after a price correcti
 	await deleteTrip.getByRole("button", { name: "Delete trip" }).click();
 	await page.getByRole("link", { name: "Balances", exact: true }).click();
 	await expect(page.getByRole("list", { name: "Who owes who" })).toContainText(
-		/Jake.*owed.*Marilyn/
+		/Jake.*owes.*Marilyn/
 	);
 	await expect(page.getByRole("list", { name: "Who owes who" })).toContainText("$6.00");
 });

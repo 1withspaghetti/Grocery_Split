@@ -65,8 +65,8 @@ function PaymentHistory({ groupId, transactions, memberById, currentUserId }: Pa
 					const canEdit = currentUserId !== undefined && currentUserId === transaction.fromId;
 					return (
 						<li key={transaction.id} className="px-4 py-4 sm:px-5">
-							<div className="flex items-center gap-2">
-								<div className="flex min-w-0 flex-1 items-center gap-2">
+							<div className="@container flex items-center gap-2">
+								<div className="flex min-w-0 flex-1 items-center gap-[clamp(0.5rem,3cqw,1.5rem)]">
 									<BalancePerson user={from} />
 									<span className="shrink-0 text-sm text-muted-foreground">paid</span>
 									<BalancePerson user={to} />
