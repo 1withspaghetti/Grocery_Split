@@ -8,7 +8,7 @@ import { db } from "../lib/db.ts";
 import { schema } from "@grocery-split/db";
 import { and, eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
-import { validateGroupParam } from "../middleware/validateParams.ts";
+import { validateGroupAndMemberParam, validateGroupParam } from "../middleware/validateParams.ts";
 import trips from "./trips.ts";
 import items from "./items.ts";
 import { firstOrNotFound } from "../lib/firstOrNotFound.ts";
@@ -129,6 +129,34 @@ const group = new Hono<AppEnv<true>>()
 			return c.json(firstOrNotFound(res) as Group);
 		}
 	)
+
+	// Remove a member from a group. Anyone can leave, only the owner can remove someone else,
+	// and the owner has to hand the group to someone else (or delete it) before leaving
+	.delete("/:groupId/members/:userId", validateGroupAndMemberParam, async (c) => {
+		const { user } = c.var.session;
+		const leaving = c.var.memberId === user.id;
+
+		const [group] = await db
+			.select({ ownerId: schema.group.ownerId })
+			.from(schema.group)
+			.where(eq(schema.group.id, c.var.groupId));
+
+		if (leaving && group.ownerId === user.id)
+			throw new HTTPException(400, { message: "Transfer ownership before leaving the group" });
+		if (!leaving && group.ownerId !== user.id)
+			throw new HTTPException(404, { message: "Not Found" });
+
+		await db
+			.delete(schema.membership)
+			.where(
+				and(
+					eq(schema.membership.groupId, c.var.groupId),
+					eq(schema.membership.userId, c.var.memberId)
+				)
+			);
+
+		return c.body(null, 204);
+	})
 
 	// Delete a group. Only its current owner may do this.
 	.delete("/:groupId", validateGroupParam, async (c) => {

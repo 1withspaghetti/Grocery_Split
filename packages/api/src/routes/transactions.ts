@@ -3,7 +3,7 @@ import type { AppEnv } from "../index.ts";
 import { db } from "../lib/db.ts";
 import { schema } from "@grocery-split/db";
 import { validator, type Transaction } from "@grocery-split/validation";
-import { eq, and } from "drizzle-orm";
+import { eq, and, or } from "drizzle-orm";
 import { zValidator } from "../middleware/zValidator.ts";
 import {
 	validateGroupAndTransactionParam,
@@ -13,15 +13,41 @@ import { firstOrNotFound } from "../lib/firstOrNotFound.ts";
 import { nanoid } from "../lib/nanoid.ts";
 import { HTTPException } from "hono/http-exception";
 
+// Payments can be to or from a group member, or someone who left or was removed but still has
+// trips, shares or payments in the group, so what they owe or are owed can still be settled
 async function validateUserId(groupId: string, userId: string | null | undefined) {
 	if (userId === null || userId === undefined) return;
 
-	const [trip] = await db
-		.select({ id: schema.membership.userId })
-		.from(schema.membership)
-		.where(and(eq(schema.membership.userId, userId), eq(schema.membership.groupId, groupId)));
+	const [[member], [paidTrip], [share], [payment]] = await Promise.all([
+		db
+			.select({ id: schema.membership.userId })
+			.from(schema.membership)
+			.where(and(eq(schema.membership.userId, userId), eq(schema.membership.groupId, groupId))),
+		db
+			.select({ id: schema.trip.id })
+			.from(schema.trip)
+			.where(and(eq(schema.trip.paidById, userId), eq(schema.trip.groupId, groupId)))
+			.limit(1),
+		db
+			.select({ id: schema.wantedItem.itemId })
+			.from(schema.wantedItem)
+			.innerJoin(schema.item, eq(schema.wantedItem.itemId, schema.item.id))
+			.where(and(eq(schema.wantedItem.userId, userId), eq(schema.item.groupId, groupId)))
+			.limit(1),
+		db
+			.select({ id: schema.transaction.id })
+			.from(schema.transaction)
+			.where(
+				and(
+					eq(schema.transaction.groupId, groupId),
+					or(eq(schema.transaction.fromId, userId), eq(schema.transaction.toId, userId))
+				)
+			)
+			.limit(1)
+	]);
 
-	if (!trip) throw new HTTPException(404, { message: "Trip Not Found" });
+	if (!member && !paidTrip && !share && !payment)
+		throw new HTTPException(404, { message: "Trip Not Found" });
 }
 
 // Is a route defined in ./groups.ts so auth is already enforced

@@ -26,14 +26,22 @@ async function validateTripId(groupId: string, tripId: string | null | undefined
 	if (!trip) throw new HTTPException(404, { message: "Trip Not Found" });
 }
 
-async function validateShareMembers(groupId: string, userIds: string[]) {
-	const members = await db
-		.select({ userId: schema.membership.userId })
-		.from(schema.membership)
-		.where(eq(schema.membership.groupId, groupId));
-	const memberIds = new Set(members.map((member) => member.userId));
+// Shares can only go to group members, but someone who left or was removed can keep the share they
+// already had on this item, so editing the item doesn't change what everyone else pays
+async function validateShareMembers(groupId: string, itemId: string, userIds: string[]) {
+	const [members, existing] = await Promise.all([
+		db
+			.select({ userId: schema.membership.userId })
+			.from(schema.membership)
+			.where(eq(schema.membership.groupId, groupId)),
+		db
+			.select({ userId: schema.wantedItem.userId })
+			.from(schema.wantedItem)
+			.where(eq(schema.wantedItem.itemId, itemId))
+	]);
+	const allowedIds = new Set([...members, ...existing].map((row) => row.userId));
 
-	if (userIds.some((userId) => !memberIds.has(userId))) {
+	if (userIds.some((userId) => !allowedIds.has(userId))) {
 		throw new HTTPException(400, { message: "All share users must be group members" });
 	}
 }
@@ -165,6 +173,7 @@ const items = new Hono<AppEnv<true>>()
 
 			await validateShareMembers(
 				c.var.groupId,
+				c.var.itemId,
 				shares.map((share) => share.userId)
 			);
 

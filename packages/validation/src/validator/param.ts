@@ -21,6 +21,11 @@ export const groupTransactionParams = z.object({
 	transactionId: idValidator
 });
 
+export const groupMemberParams = z.object({
+	groupId: idValidator,
+	userId: idValidator
+});
+
 export const groupCodeParams = z.object({
 	groupId: idValidator,
 	code

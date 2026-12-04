@@ -1,7 +1,7 @@
 import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../index.ts";
 import { schema } from "@grocery-split/db";
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, inArray } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { db } from "../lib/db.ts";
 import { validator } from "@grocery-split/validation";
@@ -138,6 +138,35 @@ export const validateGroupAndCodeParam = createMiddleware<
 
 	c.set("groupId", data.groupId);
 	c.set("code", data.code);
+
+	await next();
+});
+
+// If groupId and userId are in the parameter, makes sure both the requesting user and that user are part of the group
+export const validateGroupAndMemberParam = createMiddleware<
+	AppEnv<true> & { Variables: { groupId: string; memberId: string } },
+	":groupId/:userId"
+>(async (c, next) => {
+	const { user } = c.var.session;
+
+	const { success, data, error } = await validator.groupMemberParams.safeParseAsync(c.req.param());
+	if (!success) throw new HTTPException(400, { message: error.issues[0].message });
+
+	const [exists] = await db
+		.select({ count: count() })
+		.from(schema.membership)
+		.where(
+			and(
+				eq(schema.membership.groupId, data.groupId),
+				inArray(schema.membership.userId, [user.id, data.userId])
+			)
+		);
+	// Both memberships have to exist (only one row when someone is removing themselves)
+	const needed = user.id === data.userId ? 1 : 2;
+	if (!exists || exists.count < needed) throw new HTTPException(404, { message: "Not Found" });
+
+	c.set("groupId", data.groupId);
+	c.set("memberId", data.userId);
 
 	await next();
 });
