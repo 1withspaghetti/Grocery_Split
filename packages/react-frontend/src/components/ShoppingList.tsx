@@ -12,7 +12,9 @@ function ShoppingList({
 	displayField,
 	createRow,
 	editingItemId,
-	onEdit
+	onEdit,
+	onDelete,
+	confirmingDelete
 }: {
 	groupId: string;
 	tripId?: string;
@@ -21,6 +23,8 @@ function ShoppingList({
 	createRow?: ReactNode;
 	editingItemId?: string;
 	onEdit: (itemId: string) => void;
+	onDelete: (item: PopulatedItem) => void;
+	confirmingDelete: boolean;
 }) {
 	return (
 		<Table className="table-fixed text-xs sm:text-sm">
@@ -77,6 +81,8 @@ function ShoppingList({
 								groupId={groupId}
 								tripId={tripId}
 								item={item}
+								onDelete={() => onDelete(item)}
+								confirmingDelete={confirmingDelete}
 								onCancel={() => onEdit("")}
 							/>
 						)}

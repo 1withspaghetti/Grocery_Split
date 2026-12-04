@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { parseResponse } from "hono/client";
 import { validator, type PopulatedItem, type User } from "@grocery-split/validation";
-import { TableRow } from "@/components/ui/table";
+import { Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { TableCell, TableRow } from "@/components/ui/table";
 import {
 	ItemTableCells,
 	ItemSharesCell,
@@ -40,11 +42,13 @@ function sharesFor(item: PopulatedItem): Record<string, number> {
 export default function AutosaveItemRow({
 	groupId,
 	item,
+	onDelete,
 	members,
 	trips
 }: {
 	groupId: string;
 	item: PopulatedItem;
+	onDelete: () => void;
 	members: User[];
 	trips: { id: string; name: string }[];
 }) {
@@ -216,6 +220,18 @@ export default function AutosaveItemRow({
 					if (!open) saveShares(shares);
 				}}
 			/>
+			<TableCell className="px-1 text-center">
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon"
+					className="size-8 text-destructive"
+					aria-label={`Delete ${item.name}`}
+					title={`Delete ${item.name}`}
+					onClick={onDelete}>
+					<Trash2 aria-hidden="true" className="size-4" />
+				</Button>
+			</TableCell>
 		</TableRow>
 	);
 }

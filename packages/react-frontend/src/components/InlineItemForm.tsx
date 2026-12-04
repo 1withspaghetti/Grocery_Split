@@ -18,9 +18,18 @@ interface InlineItemFormProps {
 	tripId?: string;
 	onCancel: () => void;
 	item?: PopulatedItem;
+	onDelete?: () => void;
+	confirmingDelete?: boolean;
 }
 
-function InlineItemForm({ groupId, tripId, onCancel, item }: InlineItemFormProps) {
+function InlineItemForm({
+	groupId,
+	tripId,
+	onCancel,
+	item,
+	onDelete,
+	confirmingDelete
+}: InlineItemFormProps) {
 	const queryClient = useQueryClient();
 	const { data: members } = useQuery(membersQuery(groupId));
 	const { data: trips } = useQuery(tripsQuery(groupId));
@@ -128,7 +137,7 @@ function InlineItemForm({ groupId, tripId, onCancel, item }: InlineItemFormProps
 		notes !== (initialItem?.notes ?? "") ||
 		selectedTripId !== (initialItem?.tripId ?? tripId ?? "") ||
 		JSON.stringify(currentShares) !== JSON.stringify(initialShares);
-	const { announcement } = useEditorGuard(true, dirty, save.isPending, onCancel);
+	const { announcement } = useEditorGuard(!confirmingDelete, dirty, save.isPending, onCancel);
 
 	function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -315,6 +324,15 @@ function InlineItemForm({ groupId, tripId, onCancel, item }: InlineItemFormProps
 							</select>
 						</div>
 						<div className="flex justify-center gap-2 pt-1">
+							{editing && (
+								<Button
+									type="button"
+									variant="destructive"
+									onClick={onDelete}
+									disabled={save.isPending}>
+									Delete
+								</Button>
+							)}
 							<Button
 								data-editor-action
 								type="button"

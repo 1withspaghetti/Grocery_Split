@@ -4,13 +4,16 @@ import { CircleX, List, ListChecks, Loader2, Table2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import AddButton from "@/components/AddButton";
 import EmptyState from "@/components/EmptyState";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { parseResponse } from "hono/client";
+import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
+import { client } from "@/lib/client";
 import ShoppingList from "@/components/ShoppingList";
 import ShoppingTable from "@/components/ShoppingTable";
 import InlineItemForm from "@/components/InlineItemForm";
 import ItemSortSelect from "@/components/ItemSortSelect";
-import { itemsQuery } from "@/lib/queries";
-import { validator, type ItemSort } from "@grocery-split/validation";
+import { errorMessage, itemsQuery } from "@/lib/queries";
+import { validator, type ItemSort, type PopulatedItem } from "@grocery-split/validation";
 
 function GroupShoppingList() {
 	const { groupId, tripId } = useParams();
@@ -18,6 +21,25 @@ function GroupShoppingList() {
 	const [view, setView] = useState<"list" | "table">("list");
 	const [editor, setEditor] = useState<string | "new" | null>(null);
 	const adding = editor === "new";
+	const queryClient = useQueryClient();
+	const [deletingItem, setDeletingItem] = useState<PopulatedItem | null>(null);
+	const deletion = useMutation({
+		mutationFn: (item: PopulatedItem) =>
+			parseResponse(
+				client.api.groups[":groupId"].items[":itemId"].$delete({
+					param: { groupId: groupId!, itemId: item.id }
+				})
+			),
+		onSuccess: () => {
+			void queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
+			setDeletingItem(null);
+			setEditor(null);
+		}
+	});
+	function requestDelete(item: PopulatedItem) {
+		deletion.reset();
+		setDeletingItem(item);
+	}
 
 	// The sort is kept in the url (?sort=name&order=asc) so it survives a refresh
 	const [searchParams, setSearchParams] = useSearchParams();
@@ -85,6 +107,7 @@ function GroupShoppingList() {
 								items={items.data}
 								adding={adding}
 								onDone={() => setEditor(null)}
+								onDelete={requestDelete}
 							/>
 						) : (
 							<ShoppingList
@@ -94,6 +117,8 @@ function GroupShoppingList() {
 								displayField={showPrice ? "price" : "quantity"}
 								editingItemId={editor === "new" ? undefined : (editor ?? undefined)}
 								onEdit={(itemId) => setEditor(itemId || null)}
+								onDelete={requestDelete}
+								confirmingDelete={deletingItem !== null}
 								createRow={
 									adding ? (
 										<InlineItemForm
@@ -122,6 +147,20 @@ function GroupShoppingList() {
 					<h3 className="text-lg font-semibold">Loading...</h3>
 				</Card>
 			)}
+			<DeleteConfirmationDialog
+				open={deletingItem !== null}
+				onOpenChange={(open) => {
+					if (!open) setDeletingItem(null);
+				}}
+				title="Delete item?"
+				description={`Delete ${deletingItem?.name ?? "this item"}? This cannot be undone.`}
+				confirmLabel="Delete item"
+				pending={deletion.isPending}
+				error={deletion.error ? errorMessage(deletion.error) : undefined}
+				onConfirm={() => {
+					if (deletingItem) deletion.mutate(deletingItem);
+				}}
+			/>
 			<AddButton label="Add an item" disabled={editor !== null} onClick={() => setEditor("new")} />
 		</section>
 	);

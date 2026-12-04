@@ -45,13 +45,15 @@ export default function ShoppingTable({
 	tripId,
 	items,
 	adding,
-	onDone
+	onDone,
+	onDelete
 }: {
 	groupId: string;
 	tripId?: string;
 	items: PopulatedItem[];
 	adding: boolean;
 	onDone: () => void;
+	onDelete: (item: PopulatedItem) => void;
 }) {
 	const queryClient = useQueryClient();
 	const members = useQuery(membersQuery(groupId));
@@ -183,9 +185,10 @@ export default function ShoppingTable({
 						activeEditor
 						onChange={(shares) => update({ shares })}
 					/>
+					<TableCell />
 				</TableRow>
 				<TableRow data-active-editor className="border-0 hover:bg-transparent">
-					<TableCell colSpan={6} className="p-0">
+					<TableCell colSpan={7} className="p-0">
 						<div
 							role="group"
 							aria-label="Editing new item"
@@ -222,12 +225,15 @@ export default function ShoppingTable({
 			<Table className="w-full min-w-[48rem] table-fixed text-xs sm:text-sm [&_th:not(:last-child)]:border-r [&_td:not(:last-child)]:border-r">
 				<TableHeader>
 					<TableRow>
-						<TableHead className="w-[21%]">Name</TableHead>
+						<TableHead className="w-[19%]">Name</TableHead>
 						<TableHead className="w-[13%]">Quantity</TableHead>
 						<TableHead className="w-[10%]">Price</TableHead>
-						<TableHead className="w-[22%]">Notes</TableHead>
-						<TableHead className="w-[16%]">Trip</TableHead>
-						<TableHead className="w-[18%]">Members and shares</TableHead>
+						<TableHead className="w-[18%]">Notes</TableHead>
+						<TableHead className="w-[14%]">Trip</TableHead>
+						<TableHead className="w-[20%]">Members and shares</TableHead>
+						<TableHead className="w-[6%]">
+							<span className="sr-only">Actions</span>
+						</TableHead>
 					</TableRow>
 				</TableHeader>
 				<TableBody>
@@ -237,6 +243,7 @@ export default function ShoppingTable({
 							key={item.id}
 							groupId={groupId}
 							item={item}
+							onDelete={() => onDelete(item)}
 							members={members.data ?? []}
 							trips={trips.data ?? []}
 						/>

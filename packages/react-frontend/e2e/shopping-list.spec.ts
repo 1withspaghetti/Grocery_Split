@@ -9,6 +9,42 @@ test.describe("group shopping list", () => {
 		await expect(page.getByRole("button", { name: "Edit Orange Chicken" })).toBeVisible();
 	});
 
+	test("confirms item deletion in list and sheet views", async ({ page }) => {
+		for (const name of ["List deletion test", "Sheet deletion test"]) {
+			await page.getByRole("button", { name: "Add an item" }).click();
+			await page.getByRole("textbox", { name: "Name", exact: true }).fill(name);
+			await page.getByRole("button", { name: "Add", exact: true }).click();
+			await expect(page.getByRole("button", { name: `Edit ${name}` })).toBeVisible();
+		}
+		await page.getByRole("button", { name: "Edit List deletion test" }).click();
+		await page.getByRole("textbox", { name: "Name", exact: true }).fill("Unsaved name");
+		await page.getByRole("button", { name: "Delete", exact: true }).click();
+		const dialog = page.getByRole("dialog", { name: "Delete item?" });
+		await expect(dialog).toContainText("List deletion test");
+		await dialog.getByRole("button", { name: "Cancel" }).click();
+		await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(
+			"Unsaved name"
+		);
+		await page.getByRole("button", { name: "Delete", exact: true }).click();
+		await dialog.getByRole("button", { name: "Delete item" }).click();
+		await expect(page.getByRole("button", { name: "Edit List deletion test" })).toHaveCount(0);
+
+		await page.getByRole("button", { name: "Table view" }).click();
+		await page.getByRole("button", { name: "Delete Sheet deletion test" }).click();
+		await page.route("**/api/groups/*/items/*", async (route) => {
+			if (route.request().method() === "DELETE")
+				await route.fulfill({ status: 500, json: { message: "Delete failed" } });
+			else await route.continue();
+		});
+		await dialog.getByRole("button", { name: "Delete item" }).click();
+		await expect(dialog.getByRole("alert")).toBeVisible();
+		await page.unrouteAll({ behavior: "wait" });
+		await dialog.getByRole("button", { name: "Delete item" }).click();
+		await expect(page.getByLabel("Name for Sheet deletion test")).toHaveCount(0);
+		await page.reload();
+		await expect(page.getByRole("button", { name: "Edit Sheet deletion test" })).toHaveCount(0);
+	});
+
 	test("shows quantity on the shopping list and price on a trip", async ({ page }) => {
 		await expect(page.getByRole("columnheader", { name: "Quantity" })).toBeVisible();
 		await expect(page.getByRole("columnheader", { name: "Price" })).toHaveCount(0);
@@ -299,6 +335,8 @@ test.describe("group shopping list", () => {
 		const shares = page.getByRole("button", { name: "Edit shares for Keyboard rice" });
 		await expect(shares).toBeVisible();
 		await shares.focus();
+		await page.keyboard.press("Tab");
+		await expect(page.getByRole("button", { name: "Delete Keyboard rice" })).toBeFocused();
 		await page.keyboard.press("Tab");
 		await expect(page.getByLabel("Name for Keyboard rice")).toBeFocused();
 	});
