@@ -39,7 +39,7 @@ export default defineConfig({
 				]
 			}
 		}),
-		cloudflare({ viteEnvironment: { name: "worker" } })
+		cloudflare()
 	],
 	resolve: {
 		alias: {
