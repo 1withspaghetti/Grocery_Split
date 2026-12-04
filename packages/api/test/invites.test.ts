@@ -58,7 +58,7 @@ describe("invites routes", () => {
 		const headers = await authTestHelper.getAuthHeaders({ userId: "user000000000001" });
 		const res = await api.post("/api/invites/CCCCCC", {}, { headers });
 		expect(res.status).toBe(404);
-		expect(await res.json()).toStrictEqual({ message: "Invite Not Found" });
+		expect(await res.json()).toStrictEqual({ message: "Invalid or expired invite code" });
 	});
 
 	it("only allows joining with POST", async () => {
@@ -72,8 +72,8 @@ describe("invites routes", () => {
 	it("fails to join with an expired invite and deletes it", async () => {
 		const headers = await authTestHelper.getAuthHeaders({ userId: "user000000000001" });
 		const res = await api.post("/api/invites/AAAAAB", {}, { headers });
-		expect(res.status).toBe(410);
-		expect(await res.json()).toStrictEqual({ message: "Invite Expired" });
+		expect(res.status).toBe(404);
+		expect(await res.json()).toStrictEqual({ message: "Invalid or expired invite code" });
 		expect(await inviteExists("AAAAAB")).toBe(false);
 	});
 
@@ -91,7 +91,7 @@ describe("invites routes", () => {
 		const headers = await authTestHelper.getAuthHeaders({ userId: "user000000000001" });
 		const res = await api.post("/api/invites/AAAAAB", {}, { headers });
 		expect(res.status).toBe(404);
-		expect(await res.json()).toStrictEqual({ message: "Invite Not Found" });
+		expect(await res.json()).toStrictEqual({ message: "Invalid or expired invite code" });
 	});
 
 	// Joining
@@ -136,7 +136,8 @@ describe("invites routes", () => {
 	it("does not add a duplicate membership when joining again", async () => {
 		const headers = await authTestHelper.getAuthHeaders({ userId: "user000000000001" });
 		const res = await api.post("/api/invites/AAAAAA", {}, { headers });
-		expect(res.status).toBe(200);
+		expect(res.status).toBe(409);
+		expect(await res.json()).toStrictEqual({ message: "You are already a member of this group." });
 		expect(await memberIds("group00000000002", "user000000000001")).toStrictEqual([
 			"user000000000001",
 			"user000000000002",
@@ -144,15 +145,11 @@ describe("invites routes", () => {
 		]);
 	});
 
-	it("responds with the group when already a member", async () => {
+	it("reports when already a member", async () => {
 		const headers = await authTestHelper.getAuthHeaders({ userId: "user000000000002" });
 		const res = await api.post("/api/invites/BBBBBB", {}, { headers });
-		expect(res.status).toBe(200);
-		expect(await res.json()).toStrictEqual({
-			id: "group00000000001",
-			name: "Apartment 4B",
-			ownerId: "user000000000001"
-		});
+		expect(res.status).toBe(409);
+		expect(await res.json()).toStrictEqual({ message: "You are already a member of this group." });
 		expect(await memberIds("group00000000001", "user000000000002")).toStrictEqual([
 			"user000000000001",
 			"user000000000002",
@@ -164,7 +161,14 @@ describe("invites routes", () => {
 		const otherHeaders = await authTestHelper.getAuthHeaders({ userId: "user000000000003" });
 		const firstGroup = "/api/groups/group00000000001/invites";
 		const secondGroup = "/api/groups/group00000000002/invites";
+		await db.insert(schema.invite).values({
+			code: "EXPIRE",
+			groupId: "group00000000002",
+			createdById: "user000000000002",
+			expires: Date.now() - 1000
+		});
 		const other = await api.post(firstGroup, {}, { headers: otherHeaders });
+		expect(await inviteExists("EXPIRE")).toBe(false);
 		expect(other.status).toBe(200);
 		const otherInvite = (await other.json()) as Invite;
 		const before = Date.now();
@@ -197,7 +201,7 @@ describe("invites routes", () => {
 		);
 		expect(joinOld.status).toBe(404);
 		const join = await api.post(`/api/invites/${secondInvite.code}`, {}, { headers: otherHeaders });
-		expect(join.status).toBe(200);
+		expect(join.status).toBe(409);
 		const patch = await api.patch(
 			`${secondGroup}/${secondInvite.code}`,
 			{ expires: Date.now() + 999999999 },

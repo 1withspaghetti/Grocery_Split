@@ -403,7 +403,7 @@ test.describe("group shopping list", () => {
 		await expect(page.getByLabel("Name for Retry item")).toHaveCount(1);
 		expect(patches).toEqual([{ quantity: "2 bags" }]);
 		await page.reload();
-		await expect(page.getByRole("button", { name: "Edit Retry item" })).toHaveCount(1);
+		await expect(page.getByLabel("Name for Retry item")).toHaveCount(1);
 	});
 
 	test("keeps the member picker visible and adds members in the inline editor", async ({

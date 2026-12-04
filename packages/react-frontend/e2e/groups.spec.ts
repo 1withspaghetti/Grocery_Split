@@ -10,6 +10,18 @@ test.describe("my groups", () => {
 		await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
 	});
 
+	test("sends a signed out invite recipient to sign in and preserves the code", async ({
+		page,
+		signInAs
+	}) => {
+		await page.goto("/invite/AAAAAA");
+		await expect(page).toHaveURL("/?to=%2Fgroups%3Finvite%3DAAAAAA");
+		await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+		await signInAs(users.jake.id);
+		await page.goto("/groups?invite=AAAAAA");
+		await expect(page.getByRole("textbox", { name: "Invite code" })).toHaveValue("AAAAAA");
+	});
+
 	test("shows a signed in user only the groups they belong to", async ({ page, signInAs }) => {
 		await signInAs(users.jake.id);
 		await page.goto("/groups");
@@ -107,8 +119,33 @@ test.describe("my groups", () => {
 		await page.getByRole("button", { name: "Create a group" }).click();
 		await page.getByRole("textbox", { name: "Invite code" }).fill(code);
 		await page.locator("form").getByRole("button", { name: "Join group" }).click();
-		await page.getByRole("button", { name: "Join group" }).click();
 		await expect(page).toHaveURL(/\/groups\/group00000000002\/list/);
+	});
+
+	test("shows invalid and already joined code warnings on the form", async ({ page, signInAs }) => {
+		await signInAs(users.jake.id);
+		await page.goto("/groups");
+		await page.getByRole("button", { name: "Create a group" }).click();
+		const form = page.locator("form");
+		const input = page.getByRole("textbox", { name: "Invite code" });
+		await form.getByRole("button", { name: "Join group" }).click();
+		await expect(form.getByRole("alert")).toHaveText("This invite code is invalid or has expired.");
+		await input.fill("bad-code");
+		await form.getByRole("button", { name: "Join group" }).click();
+		await expect(form.getByRole("alert")).toHaveText("This invite code is invalid or has expired.");
+		await input.fill("CCCCCC");
+		await form.getByRole("button", { name: "Join group" }).click();
+		await expect(form.getByRole("alert")).toHaveText("This invite code is invalid or has expired.");
+		await input.fill("BBBBBB");
+		await form.getByRole("button", { name: "Join group" }).click();
+		await expect(form.getByRole("alert")).toContainText("already a member");
+		await expect(page).toHaveURL(/\/groups\/?$/);
+	});
+
+	test("opens shared invite links in the join form", async ({ page, signInAs }) => {
+		await signInAs(users.jake.id);
+		await page.goto("/invite/BBBBBB");
+		await expect(page.getByRole("textbox", { name: "Invite code" })).toHaveValue("BBBBBB");
 	});
 
 	test("does not let a member delete the group", async ({ page, signInAs }) => {

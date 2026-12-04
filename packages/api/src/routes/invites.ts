@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { validator, type Group, type Invite } from "@grocery-split/validation";
 import { schema } from "@grocery-split/db";
-import { and, desc, eq, gt } from "drizzle-orm";
+import { and, desc, eq, gt, lte, or } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "../index.ts";
 import { enforceAuth } from "../middleware/auth.ts";
@@ -15,7 +15,7 @@ import { customAlphabet } from "nanoid";
 const invitesJoin = new Hono<AppEnv<false>>()
 	.use(enforceAuth)
 
-	// Join the invite's group with its code. Joining a group you're already in just returns the group
+	// Join the invite's group with its code.
 	.post("/:code", zValidator("param", validator.inviteParams), async (c) => {
 		const { user } = c.var.session;
 		const { code } = c.req.valid("param");
@@ -25,22 +25,27 @@ const invitesJoin = new Hono<AppEnv<false>>()
 				.select({ groupId: schema.invite.groupId, expires: schema.invite.expires })
 				.from(schema.invite)
 				.where(eq(schema.invite.code, code)),
-			"Invite Not Found"
+			"Invalid or expired invite code"
 		);
 
 		// Expired invites can't be used, so they're deleted when someone tries to
 		if (invite.expires <= Date.now()) {
-			await db.delete(schema.invite).where(eq(schema.invite.code, code));
-			throw new HTTPException(410, { message: "Invite Expired" });
+			await db
+				.delete(schema.invite)
+				.where(and(eq(schema.invite.code, code), lte(schema.invite.expires, Date.now())));
+			throw new HTTPException(404, { message: "Invalid or expired invite code" });
 		}
 
-		const [res] = await db.batch([
+		const [res, membership] = await db.batch([
 			db.select().from(schema.group).where(eq(schema.group.id, invite.groupId)),
 			db
 				.insert(schema.membership)
 				.values({ groupId: invite.groupId, userId: user.id })
 				.onConflictDoNothing()
+				.returning()
 		]);
+		if (membership.length === 0)
+			throw new HTTPException(409, { message: "You are already a member of this group." });
 
 		return c.json(firstOrNotFound(res) as Group);
 	});
@@ -80,7 +85,10 @@ const invites = new Hono<AppEnv<true>>()
 			db
 				.delete(schema.invite)
 				.where(
-					and(eq(schema.invite.createdById, user.id), eq(schema.invite.groupId, c.var.groupId))
+					or(
+						lte(schema.invite.expires, Date.now()),
+						and(eq(schema.invite.createdById, user.id), eq(schema.invite.groupId, c.var.groupId))
+					)
 				),
 			db
 				.insert(schema.invite)

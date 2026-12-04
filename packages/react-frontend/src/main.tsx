@@ -9,7 +9,6 @@ import MyGroups from "./routes/MyGroups";
 import GroupTrips from "./routes/GroupTrips";
 import GroupShoppingList from "./routes/GroupShoppingList";
 import GroupBalances from "./routes/GroupBalances";
-import GroupInvite from "./routes/GroupInvite";
 import GroupSettings from "./routes/GroupSettings";
 import AppLayout, { type PageHandle } from "./components/AppLayout";
 import GroupTabs from "./components/GroupTabs";
@@ -83,8 +82,7 @@ const router = createBrowserRouter([
 		children: [
 			{
 				path: "/invite/:code",
-				element: <GroupInvite />,
-				handle: { title: "Join Group", back: "/groups/" } satisfies PageHandle
+				loader: ({ params }) => redirect(`/groups?invite=${encodeURIComponent(params.code ?? "")}`)
 			},
 			{
 				path: "/groups/:groupId/settings",
@@ -103,7 +101,9 @@ const router = createBrowserRouter([
 // Send people back to sign in when their session is missing or has expired
 function redirectIfSignedOut(error: Error) {
 	if (error instanceof DetailedError && error.statusCode === 401)
-		void router.navigate("/?to=" + encodeURIComponent(window.location.pathname));
+		void router.navigate(
+			"/?to=" + encodeURIComponent(window.location.pathname + window.location.search)
+		);
 }
 
 const queryClient = new QueryClient({

@@ -1,21 +1,43 @@
 import { useId, useState, type FormEvent } from "react";
-import { generatePath, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { parseInviteCode } from "@/lib/invite";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router";
+import { parseResponse, DetailedError } from "hono/client";
+import { client } from "@/lib/client";
+import { errorMessage, groupsQuery } from "@/lib/queries";
 
 function JoinGroupForm({
 	code,
 	onCodeChange,
 	onNavigate,
-	onCancel
+	onCancel,
+	onPendingChange
 }: {
 	code: string;
 	onCodeChange: (code: string) => void;
 	onNavigate: () => void;
 	onCancel: () => void;
+	onPendingChange: (pending: boolean) => void;
 }) {
 	const navigate = useNavigate();
+	const queryClient = useQueryClient();
+	const join = useMutation({
+		mutationFn: (code: string) =>
+			parseResponse(client.api.invites[":code"].$post({ param: { code } })),
+		onSuccess: (group) => {
+			void queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey });
+			onNavigate();
+			void navigate(`/groups/${group.id}/list`);
+		},
+		onError: (error) => {
+			if (error instanceof DetailedError && [400, 404, 410].includes(error.statusCode))
+				setError("This invite code is invalid or has expired.");
+			else setError(errorMessage(error));
+		},
+		onSettled: () => onPendingChange(false)
+	});
 	const [error, setError] = useState<string | null>(null);
 	const inputId = useId();
 	const errorId = useId();
@@ -25,13 +47,13 @@ function JoinGroupForm({
 		const parsedCode = parseInviteCode(code);
 
 		if (!parsedCode) {
-			setError("Invite codes are up to 16 letters and numbers.");
+			setError("This invite code is invalid or has expired.");
 			return;
 		}
 
-		// The invite page handles joining, so codes and shared links go through the same place
-		onNavigate();
-		navigate(generatePath("/invite/:code", { code: parsedCode }));
+		setError(null);
+		onPendingChange(true);
+		join.mutate(parsedCode);
 	}
 
 	return (
@@ -44,7 +66,11 @@ function JoinGroupForm({
 					id={inputId}
 					name="code"
 					value={code}
-					onChange={(event) => onCodeChange(event.target.value)}
+					onChange={(event) => {
+						onCodeChange(event.target.value);
+						setError(null);
+					}}
+					disabled={join.isPending}
 					className="h-11 min-w-0 rounded-xl"
 					autoComplete="off"
 					autoCapitalize="none"
@@ -59,11 +85,16 @@ function JoinGroupForm({
 				</p>
 			)}
 			<div className="flex justify-center gap-2">
-				<Button data-editor-action type="button" variant="ghost" onClick={onCancel}>
+				<Button
+					data-editor-action
+					type="button"
+					variant="ghost"
+					onClick={onCancel}
+					disabled={join.isPending}>
 					Cancel
 				</Button>
-				<Button data-editor-action type="submit">
-					Join group
+				<Button data-editor-action type="submit" disabled={join.isPending}>
+					{join.isPending ? "Joining…" : "Join group"}
 				</Button>
 			</div>
 		</form>

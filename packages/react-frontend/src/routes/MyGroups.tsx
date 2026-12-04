@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { AvatarGroup, UserAvatar } from "@/components/ui/avatar";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { ChevronRight, Users } from "lucide-react";
 import AddButton from "@/components/AddButton";
 import EmptyState from "@/components/EmptyState";
@@ -56,7 +56,9 @@ function MyGroups() {
 	const { data: session } = authClient.useSession();
 	const { data: groups, error, isPending } = useQuery(groupsQuery);
 	const queryClient = useQueryClient();
-	const [adding, setAdding] = useState(false);
+	const [searchParams, setSearchParams] = useSearchParams();
+	const initialCode = searchParams.get("invite") ?? "";
+	const [adding, setAdding] = useState(() => searchParams.has("invite"));
 	const create = useMutation({
 		mutationFn: (name: string) => parseResponse(client.api.groups.$post({ json: { name } })),
 		onSuccess: () => {
@@ -75,10 +77,20 @@ function MyGroups() {
 			</header>
 
 			<section aria-label="Your groups" className="grid grid-cols-1 gap-3 sm:gap-4">
-				{adding && (
+				{adding && groups && (
 					<GroupForm
 						onCreate={create.mutate}
-						onCancel={() => setAdding(false)}
+						onCancel={() => {
+							setAdding(false);
+							setSearchParams(
+								(params) => {
+									params.delete("invite");
+									return params;
+								},
+								{ replace: true }
+							);
+						}}
+						initialCode={initialCode}
 						isPending={create.isPending}
 						error={create.error ? errorMessage(create.error) : undefined}
 					/>

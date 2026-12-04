@@ -10,17 +10,19 @@ interface GroupFormProps {
 	onCancel: () => void;
 	isPending: boolean;
 	error?: string;
+	initialCode?: string;
 }
 
-function GroupForm({ onCreate, onCancel, isPending, error }: GroupFormProps) {
+function GroupForm({ onCreate, onCancel, isPending, error, initialCode = "" }: GroupFormProps) {
 	const [name, setName] = useState("");
-	const [code, setCode] = useState("");
+	const [code, setCode] = useState(initialCode);
+	const [joining, setJoining] = useState(false);
 	const [mode, setMode] = useState<"create" | "join">("join");
 	const inputId = useId();
 	const { announcement, permitNavigation } = useEditorGuard(
 		true,
 		!!name || !!code,
-		isPending,
+		isPending || joining,
 		onCancel
 	);
 
@@ -44,7 +46,7 @@ function GroupForm({ onCreate, onCancel, isPending, error }: GroupFormProps) {
 					type="button"
 					variant={mode === "join" ? "default" : "ghost"}
 					aria-pressed={mode === "join"}
-					disabled={isPending}
+					disabled={isPending || joining}
 					onClick={() => setMode("join")}
 					className="flex-1 rounded-lg">
 					Join group
@@ -53,7 +55,7 @@ function GroupForm({ onCreate, onCancel, isPending, error }: GroupFormProps) {
 					type="button"
 					variant={mode === "create" ? "default" : "ghost"}
 					aria-pressed={mode === "create"}
-					disabled={isPending}
+					disabled={isPending || joining}
 					onClick={() => setMode("create")}
 					className="flex-1 rounded-lg">
 					Create group
@@ -98,6 +100,7 @@ function GroupForm({ onCreate, onCancel, isPending, error }: GroupFormProps) {
 					onCodeChange={setCode}
 					onNavigate={permitNavigation}
 					onCancel={onCancel}
+					onPendingChange={setJoining}
 				/>
 			)}
 		</Card>

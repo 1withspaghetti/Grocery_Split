@@ -23,7 +23,8 @@ test("group drafts guard outside clicks and allow joining", async ({ page }) => 
 	await page.getByRole("button", { name: "Join group", exact: true }).click();
 	await page.getByLabel("Invite code").fill("testcode");
 	await page.getByRole("button", { name: "Join group", exact: true }).last().click();
-	await expect(page).toHaveURL(/\/invite\/testcode$/);
+	await expect(page.getByRole("alert")).toHaveText("This invite code is invalid or has expired.");
+	await expect(page).toHaveURL(/\/groups\/$/);
 });
 
 test("trip drafts protect the form and clean clicks only dismiss", async ({ page }) => {
