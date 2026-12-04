@@ -419,6 +419,31 @@ describe("trips routes", () => {
 		expect(await res.json()).toStrictEqual({ message: "Not Found" });
 	});
 
+	it("returns all trip items to the main list when the trip is deleted", async () => {
+		const headers = await authTestHelper.getAuthHeaders({ userId: "user000000000001" });
+		const base = "/api/groups/group00000000001";
+		const tripResponse = await api.post(`${base}/trips`, { name: "Items test trip" }, { headers });
+		expect(tripResponse.status).toBe(200);
+		const trip = (await tripResponse.json()) as Trip;
+		const items = await Promise.all(
+			["Milk", "Bread"].map(async (name) => {
+				const response = await api.post(
+					`${base}/items`,
+					{ name, quantity: null, notes: null, price: null, tripId: trip.id },
+					{ headers }
+				);
+				expect(response.status).toBe(201);
+				return (await response.json()) as { id: string };
+			})
+		);
+		expect((await api.delete(`${base}/trips/${trip.id}`, { headers })).status).toBe(204);
+		const mainList = await api.get(`${base}/items`, { headers });
+		expect(mainList.status).toBe(200);
+		const result = (await mainList.json()) as { id: string; tripId: string | null }[];
+		for (const item of items)
+			expect(result).toContainEqual(expect.objectContaining({ id: item.id, tripId: null }));
+	});
+
 	it("deletes a trip", async () => {
 		const headers = await authTestHelper.getAuthHeaders({ userId: "user000000000001" });
 		const res = await api.delete(`/api/groups/group00000000001/trips/${createdTripId}`, {

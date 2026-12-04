@@ -2,11 +2,19 @@ import { useId, useState, type FormEvent } from "react";
 import { validator, type Group, type User } from "@grocery-split/validation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseResponse } from "hono/client";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle
+} from "@/components/ui/dialog";
 import { authClient, client } from "@/lib/client";
 import { errorMessage, groupQuery, groupsQuery, membersQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -19,6 +27,8 @@ interface GroupSettingsFormProps {
 function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 	const { data: session } = authClient.useSession();
 	const queryClient = useQueryClient();
+	const navigate = useNavigate();
+	const [deleteOpen, setDeleteOpen] = useState(false);
 	const nameId = useId();
 	const [name, setName] = useState(group.name);
 	const [nameError, setNameError] = useState("");
@@ -49,6 +59,14 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 			void queryClient.invalidateQueries({ queryKey: groupQuery(group.id).queryKey });
 		},
 		onError: (error) => setOwnerStatus(errorMessage(error))
+	});
+
+	const remove = useMutation({
+		mutationFn: () => parseResponse(client.api.groups[":groupId"].$delete({ param })),
+		onSuccess: () => {
+			void queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey });
+			void navigate("/groups", { replace: true });
+		}
 	});
 
 	function handleRename(event: FormEvent<HTMLFormElement>) {
@@ -138,7 +156,7 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 			<Card className="gap-0 rounded-2xl p-4 shadow-sm sm:p-5">
 				<form onSubmit={handleTransfer} className="flex flex-col gap-3">
 					<fieldset disabled={!isOwner} className="flex flex-col gap-3">
-						<legend className="mb-1 font-heading text-base font-semibold">Group owner</legend>
+						<legend className="mb-1 font-heading text-base font-semibold">Member Management</legend>
 						<p className="text-sm text-muted-foreground">
 							{isOwner
 								? "Pick a member to hand ownership of this group to."
@@ -191,6 +209,61 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 						Transfer ownership
 					</Button>
 				</form>
+			</Card>
+			<Card className="gap-3 rounded-2xl p-4 shadow-sm sm:p-5">
+				<h2 className="font-heading text-base font-semibold">Delete group</h2>
+				<p className="text-sm text-muted-foreground">
+					{isOwner
+						? "Permanently delete this group and all its data."
+						: "Only the group owner can delete this group."}
+				</p>
+				<Dialog
+					open={deleteOpen}
+					onOpenChange={(open) => {
+						if (!remove.isPending) {
+							setDeleteOpen(open);
+							if (open) remove.reset();
+						}
+					}}>
+					<Button
+						type="button"
+						variant="destructive"
+						disabled={!isOwner}
+						onClick={() => setDeleteOpen(true)}
+						className="h-11 w-full rounded-xl font-semibold">
+						Delete group
+					</Button>
+					<DialogContent showCloseButton={!remove.isPending}>
+						<DialogHeader>
+							<DialogTitle>Delete {group.name}?</DialogTitle>
+							<DialogDescription>
+								This permanently deletes the group, its trips, items, and payments for all members.
+								This cannot be undone.
+							</DialogDescription>
+						</DialogHeader>
+						{remove.error && (
+							<p role="alert" className="text-sm text-destructive">
+								{errorMessage(remove.error)}
+							</p>
+						)}
+						<DialogFooter>
+							<Button
+								type="button"
+								variant="outline"
+								disabled={remove.isPending}
+								onClick={() => setDeleteOpen(false)}>
+								Cancel
+							</Button>
+							<Button
+								type="button"
+								variant="destructive"
+								disabled={remove.isPending}
+								onClick={() => remove.mutate()}>
+								{remove.isPending ? "Deleting…" : "Delete group"}
+							</Button>
+						</DialogFooter>
+					</DialogContent>
+				</Dialog>
 			</Card>
 		</div>
 	);

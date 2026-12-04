@@ -332,6 +332,39 @@ describe("groups routes", () => {
 		});
 	});
 
+	// PATCH /api/groups/:id/owner
+
+	it("allows only the owner to transfer ownership to a group member", async () => {
+		const ownerHeaders = await authTestHelper.getAuthHeaders({ userId: "user000000000001" });
+		const memberHeaders = await authTestHelper.getAuthHeaders({ userId: "user000000000002" });
+		const path = "/api/groups/group00000000001/owner";
+
+		expect(
+			(await api.patch(path, { ownerId: "user000000000003" }, { headers: memberHeaders })).status
+		).toBe(404);
+		expect(
+			(await api.patch(path, { ownerId: "user999999999999" }, { headers: ownerHeaders })).status
+		).toBe(404);
+		const transferred = await api.patch(
+			path,
+			{ ownerId: "user000000000002" },
+			{ headers: ownerHeaders }
+		);
+		expect(transferred.status).toBe(200);
+		expect(await transferred.json()).toMatchObject({ ownerId: "user000000000002" });
+		const group = await api.get("/api/groups/group00000000001", { headers: memberHeaders });
+		expect(await group.json()).toMatchObject({ ownerId: "user000000000002" });
+		expect(
+			(await api.patch(path, { ownerId: "user000000000003" }, { headers: ownerHeaders })).status
+		).toBe(404);
+		const restored = await api.patch(
+			path,
+			{ ownerId: "user000000000001" },
+			{ headers: memberHeaders }
+		);
+		expect(restored.status).toBe(200);
+	});
+
 	// DELETE /api/groups/:id
 
 	it("fails to delete a group for an invalid group id", async () => {

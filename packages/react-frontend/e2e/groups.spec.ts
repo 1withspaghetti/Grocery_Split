@@ -62,4 +62,35 @@ test.describe("my groups", () => {
 		await page.reload();
 		await expect(groups.getByRole("heading", { name: "Dorm Room 12" })).toBeVisible();
 	});
+	test("confirms group deletion and returns to the groups list", async ({ page, signInAs }) => {
+		await signInAs(users.jake.id);
+		await page.goto("/groups");
+		await page.getByRole("button", { name: "Create a group" }).click();
+		await page
+			.getByRole("group", { name: "Group action" })
+			.getByRole("button", { name: "Create group" })
+			.click();
+		await page.getByRole("textbox", { name: "Group name" }).fill("Group to delete");
+		await page.locator("form").getByRole("button", { name: "Create group", exact: true }).click();
+		await page.getByRole("heading", { name: "Group to delete" }).click();
+		await page.getByRole("button", { name: "Group settings" }).click();
+		await expect(page.getByText("Member Management")).toBeVisible();
+		await page.getByRole("button", { name: "Delete group" }).click();
+		const dialog = page.getByRole("dialog");
+		await expect(dialog).toContainText("cannot be undone");
+		await dialog.getByRole("button", { name: "Cancel" }).click();
+		await expect(dialog).toBeHidden();
+		await page.getByRole("button", { name: "Delete group" }).click();
+		await dialog.getByRole("button", { name: "Delete group" }).click();
+		await expect(page).toHaveURL("/groups");
+		await expect(page.getByRole("heading", { name: "Group to delete" })).toHaveCount(0);
+		await page.reload();
+		await expect(page.getByRole("heading", { name: "Group to delete" })).toHaveCount(0);
+	});
+
+	test("does not let a member delete the group", async ({ page, signInAs }) => {
+		await signInAs(users.marilyn.id);
+		await page.goto(`/groups/${apartment4B.id}/settings`);
+		await expect(page.getByRole("button", { name: "Delete group" })).toBeDisabled();
+	});
 });
