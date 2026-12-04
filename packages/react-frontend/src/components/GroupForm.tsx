@@ -15,7 +15,7 @@ interface GroupFormProps {
 function GroupForm({ onCreate, onCancel, isPending, error }: GroupFormProps) {
 	const [name, setName] = useState("");
 	const [code, setCode] = useState("");
-	const [mode, setMode] = useState<"create" | "join">("create");
+	const [mode, setMode] = useState<"create" | "join">("join");
 	const inputId = useId();
 	const { announcement, permitNavigation } = useEditorGuard(
 		true,
@@ -42,15 +42,6 @@ function GroupForm({ onCreate, onCancel, isPending, error }: GroupFormProps) {
 			<div role="group" aria-label="Group action" className="flex rounded-xl bg-muted p-1">
 				<Button
 					type="button"
-					variant={mode === "create" ? "default" : "ghost"}
-					aria-pressed={mode === "create"}
-					disabled={isPending}
-					onClick={() => setMode("create")}
-					className="flex-1 rounded-lg">
-					Create group
-				</Button>
-				<Button
-					type="button"
 					variant={mode === "join" ? "default" : "ghost"}
 					aria-pressed={mode === "join"}
 					disabled={isPending}
@@ -58,41 +49,57 @@ function GroupForm({ onCreate, onCancel, isPending, error }: GroupFormProps) {
 					className="flex-1 rounded-lg">
 					Join group
 				</Button>
+				<Button
+					type="button"
+					variant={mode === "create" ? "default" : "ghost"}
+					aria-pressed={mode === "create"}
+					disabled={isPending}
+					onClick={() => setMode("create")}
+					className="flex-1 rounded-lg">
+					Create group
+				</Button>
 			</div>
 			{mode === "create" ? (
 				<form className="flex flex-col gap-3" onSubmit={submit}>
-					<label htmlFor={inputId} className="text-sm font-medium">
-						Group name
-					</label>
-					<Input
-						id={inputId}
-						value={name}
-						onChange={(event) => setName(event.target.value)}
-						placeholder="Group name"
-						maxLength={128}
-						className="h-11 rounded-xl"
-					/>
+					<div className="flex items-center gap-3">
+						<label htmlFor={inputId} className="shrink-0 text-sm font-medium">
+							Group name
+						</label>
+						<Input
+							id={inputId}
+							value={name}
+							onChange={(event) => setName(event.target.value)}
+							maxLength={128}
+							className="h-11 min-w-0 rounded-xl"
+						/>
+					</div>
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
 							{error}
 						</p>
 					)}
-					<Button data-editor-action type="submit" disabled={isPending || !name.trim()}>
-						{isPending ? "Creating…" : "Create group"}
-					</Button>
+					<div className="flex justify-center gap-2">
+						<Button
+							data-editor-action
+							type="button"
+							variant="ghost"
+							onClick={onCancel}
+							disabled={isPending}>
+							Cancel
+						</Button>
+						<Button data-editor-action type="submit" disabled={isPending || !name.trim()}>
+							{isPending ? "Creating…" : "Create group"}
+						</Button>
+					</div>
 				</form>
 			) : (
-				<JoinGroupForm code={code} onCodeChange={setCode} onNavigate={permitNavigation} />
+				<JoinGroupForm
+					code={code}
+					onCodeChange={setCode}
+					onNavigate={permitNavigation}
+					onCancel={onCancel}
+				/>
 			)}
-			<Button
-				data-editor-action
-				type="button"
-				variant="ghost"
-				onClick={onCancel}
-				disabled={isPending}
-				className="self-center">
-				Cancel
-			</Button>
 		</Card>
 	);
 }

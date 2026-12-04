@@ -27,12 +27,16 @@ test.describe("my groups", () => {
 		await page.getByRole("button", { name: "Create a group" }).click();
 
 		const choices = page.getByRole("group", { name: "Group action" });
-		await expect(page.getByRole("textbox", { name: "Group name" })).toBeVisible();
-		await choices.getByRole("button", { name: "Join group" }).click();
+		await expect(choices.getByRole("button", { name: "Join group" })).toHaveAttribute(
+			"aria-pressed",
+			"true"
+		);
 		await expect(page.getByRole("textbox", { name: "Invite code" })).toBeVisible();
 		await expect(page.getByRole("textbox", { name: "Group name" })).toHaveCount(0);
 		await choices.getByRole("button", { name: "Create group" }).click();
 		await expect(page.getByRole("textbox", { name: "Group name" })).toBeVisible();
+		await choices.getByRole("button", { name: "Join group" }).click();
+		await expect(page.getByRole("textbox", { name: "Invite code" })).toBeVisible();
 		await page.getByRole("button", { name: "Cancel" }).click();
 		await expect(choices).toHaveCount(0);
 	});
@@ -42,6 +46,10 @@ test.describe("my groups", () => {
 		await page.goto("/groups");
 
 		await page.getByRole("button", { name: "Create a group" }).click();
+		await page
+			.getByRole("group", { name: "Group action" })
+			.getByRole("button", { name: "Create group" })
+			.click();
 		await page.getByRole("textbox", { name: "Group name" }).fill("Dorm Room 12");
 		await page.locator("form").getByRole("button", { name: "Create group", exact: true }).click();
 

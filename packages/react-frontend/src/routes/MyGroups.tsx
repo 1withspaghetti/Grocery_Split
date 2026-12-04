@@ -37,7 +37,7 @@ function GroupCard({
 						<h2 className="truncate text-sm font-semibold sm:text-base" title={group.name}>
 							{group.name}
 						</h2>
-						<AvatarGroup className="mt-2">
+						<AvatarGroup className="mt-2 min-h-6">
 							{otherMembers?.map((member) => (
 								<UserAvatar key={member.id} user={member} size="sm" />
 							))}

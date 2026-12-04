@@ -7,6 +7,10 @@ test.beforeEach(async ({ signInAs }) => {
 test("group drafts guard outside clicks and allow joining", async ({ page }) => {
 	await page.goto("/groups/");
 	await page.getByRole("button", { name: "Create a group", exact: true }).click();
+	await page
+		.getByRole("group", { name: "Group action" })
+		.getByRole("button", { name: "Create group" })
+		.click();
 	const name = page.getByLabel("Group name");
 	await name.fill("Draft");
 	await page.getByRole("link", { name: /Apartment 4B/ }).click();

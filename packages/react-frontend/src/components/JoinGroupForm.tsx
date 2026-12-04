@@ -7,11 +7,13 @@ import { parseInviteCode } from "@/lib/invite";
 function JoinGroupForm({
 	code,
 	onCodeChange,
-	onNavigate
+	onNavigate,
+	onCancel
 }: {
 	code: string;
 	onCodeChange: (code: string) => void;
 	onNavigate: () => void;
+	onCancel: () => void;
 }) {
 	const navigate = useNavigate();
 	const [error, setError] = useState<string | null>(null);
@@ -34,30 +36,36 @@ function JoinGroupForm({
 
 	return (
 		<form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
-			<label htmlFor={inputId} className="text-sm font-medium">
-				Invite code
-			</label>
-			<Input
-				id={inputId}
-				name="code"
-				value={code}
-				onChange={(event) => onCodeChange(event.target.value)}
-				placeholder="Invite code"
-				className="h-11 rounded-xl"
-				autoComplete="off"
-				autoCapitalize="none"
-				spellCheck={false}
-				aria-invalid={error !== null}
-				aria-describedby={error ? errorId : undefined}
-			/>
+			<div className="flex items-center gap-3">
+				<label htmlFor={inputId} className="shrink-0 text-sm font-medium">
+					Invite code
+				</label>
+				<Input
+					id={inputId}
+					name="code"
+					value={code}
+					onChange={(event) => onCodeChange(event.target.value)}
+					className="h-11 min-w-0 rounded-xl"
+					autoComplete="off"
+					autoCapitalize="none"
+					spellCheck={false}
+					aria-invalid={error !== null}
+					aria-describedby={error ? errorId : undefined}
+				/>
+			</div>
 			{error && (
 				<p id={errorId} role="alert" className="text-xs text-destructive">
 					{error}
 				</p>
 			)}
-			<Button data-editor-action type="submit">
-				Join group
-			</Button>
+			<div className="flex justify-center gap-2">
+				<Button data-editor-action type="button" variant="ghost" onClick={onCancel}>
+					Cancel
+				</Button>
+				<Button data-editor-action type="submit">
+					Join group
+				</Button>
+			</div>
 		</form>
 	);
 }
