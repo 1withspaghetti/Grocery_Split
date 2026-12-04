@@ -35,6 +35,9 @@ function TripPaidBySelect({ groupId, tripId }: { groupId: string; tripId: string
 					onChange={(e) => save.mutate(e.target.value || null)}
 					className="ml-auto h-9 min-w-0 flex-1 rounded-xl border border-transparent bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 sm:max-w-xs">
 					<option value="">Not paid yet</option>
+					{trip.paidById && !members.some((member) => member.id === trip.paidById) && (
+						<option value={trip.paidById}>Former member</option>
+					)}
 					{members.map((member) => (
 						<option key={member.id} value={member.id}>
 							{member.name}

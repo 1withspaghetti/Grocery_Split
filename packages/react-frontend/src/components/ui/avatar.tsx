@@ -19,6 +19,17 @@ function UserAvatar({
 	);
 }
 
+// Someone who left or was removed from the group, their trips, shares and payments still count
+function FormerMemberAvatar(
+	props: AvatarPrimitive.Root.Props & { size?: "default" | "sm" | "lg" }
+) {
+	return (
+		<Avatar title="Former member" {...props}>
+			<AvatarFallback aria-label="Former member">?</AvatarFallback>
+		</Avatar>
+	);
+}
+
 function Avatar({
 	className,
 	size = "default",
@@ -106,6 +117,7 @@ function AvatarGroupCount({ className, ...props }: React.ComponentProps<"div">) 
 
 export {
 	UserAvatar,
+	FormerMemberAvatar,
 	Avatar,
 	AvatarImage,
 	AvatarFallback,

@@ -3,7 +3,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
 import { HandCoins, Wallet } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { UserAvatar } from "@/components/ui/avatar";
+import { FormerMemberAvatar, UserAvatar } from "@/components/ui/avatar";
 import BalancePerson from "@/components/BalancePerson";
 import LogPaymentForm from "@/components/LogPaymentForm";
 import PaymentHistory from "@/components/PaymentHistory";
@@ -64,6 +64,8 @@ function GroupBalances() {
 				? `${plural(pairDebts.length, "debt")} cancelled each other out.`
 				: `Simplified ${plural(pairDebts.length, "debt")} into ${plural(debts.length, "payment")}, so money doesn’t go around in circles.`;
 	const memberById = new Map(members.data?.map((member) => [member.id, member]));
+	// People who left or were removed but still owe or are owed money, so the totals still add up
+	const formerIds = [...totals.keys()].filter((id) => !memberById.has(id) && totals.get(id) !== 0);
 	const hasPendingItems = tripItems.some((query) =>
 		query.data?.some((item) => item.price === null || item.wantedBy.length === 0)
 	);
@@ -151,12 +153,15 @@ function GroupBalances() {
 			<Card className="gap-0 rounded-2xl py-0 shadow-sm">
 				<h2 className="border-b px-4 py-4 font-heading text-lg font-semibold sm:px-5">Totals</h2>
 				<ul aria-label="Totals" className="divide-y">
-					{members.data?.map((member) => {
-						const total = totals.get(member.id) ?? 0;
+					{[...(members.data ?? []), ...formerIds.map((id) => ({ id }))].map((person) => {
+						const total = totals.get(person.id) ?? 0;
+						const member = memberById.get(person.id);
 						return (
-							<li key={member.id} className="flex items-center gap-3 px-4 py-4 sm:px-5">
-								<UserAvatar user={member} size="sm" />
-								<p className="min-w-0 flex-1 truncate text-sm font-semibold">{member.name}</p>
+							<li key={person.id} className="flex items-center gap-3 px-4 py-4 sm:px-5">
+								{member ? <UserAvatar user={member} size="sm" /> : <FormerMemberAvatar size="sm" />}
+								<p className="min-w-0 flex-1 truncate text-sm font-semibold">
+									{member?.name ?? "Former member"}
+								</p>
 								<p
 									className={cn(
 										"text-sm font-semibold tabular-nums",

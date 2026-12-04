@@ -4,7 +4,7 @@ import { parseResponse } from "hono/client";
 import { validator, type PopulatedItem } from "@grocery-split/validation";
 import { Minus } from "lucide-react";
 import ShareMemberPicker from "@/components/ShareMemberPicker";
-import { UserAvatar } from "@/components/ui/avatar";
+import { FormerMemberAvatar, UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -49,10 +49,21 @@ function InlineItemForm({
 	);
 
 	useEffect(() => input.current?.focus(), []);
-	const itemShares = (members ?? [])
-		.filter((member) => split[member.id]?.selected ?? false)
-		.map((member) => ({ userId: member.id, parts: split[member.id]?.parts ?? 1 }));
 	const sharedMembers = (members ?? []).filter((member) => split[member.id]?.selected ?? false);
+	// People who left or were removed keep their share, so saving doesn't change what everyone else pays
+	const formerShareIds = members
+		? Object.keys(split).filter(
+				(id) => split[id].selected && !members.some((member) => member.id === id)
+			)
+		: [];
+	const sharedPeople = [
+		...sharedMembers.map((member) => ({ id: member.id, name: member.name, user: member })),
+		...formerShareIds.map((id) => ({ id, name: "Former member", user: undefined }))
+	];
+	const itemShares = sharedPeople.map((person) => ({
+		userId: person.id,
+		parts: split[person.id]?.parts ?? 1
+	}));
 	const totalParts = itemShares.reduce((total, share) => total + share.parts, 0);
 	const unsharedMembers = (members ?? []).filter(
 		(member) => !(split[member.id]?.selected ?? false)
@@ -250,14 +261,18 @@ function InlineItemForm({
 								/>
 							</div>
 							<div className="grid gap-2">
-								{sharedMembers.map((member) => {
+								{sharedPeople.map((member) => {
 									const share = split[member.id]!;
 									const percentage = totalParts ? Math.round((share.parts / totalParts) * 100) : 0;
 									return (
 										<label
 											key={member.id}
 											className="flex min-w-0 w-full items-center gap-2 overflow-hidden rounded-xl bg-background px-3 py-2 text-sm shadow-sm">
-											<UserAvatar user={member} size="sm" />
+											{member.user ? (
+												<UserAvatar user={member.user} size="sm" />
+											) : (
+												<FormerMemberAvatar size="sm" />
+											)}
 											<span className="min-w-0 flex-1 truncate">{member.name}</span>
 											<Input
 												type="number"
@@ -303,7 +318,7 @@ function InlineItemForm({
 									);
 								})}
 							</div>
-							{sharedMembers.length === 0 && (
+							{sharedPeople.length === 0 && (
 								<p className="py-2 text-center text-sm text-muted-foreground">
 									No one is sharing this item yet.
 								</p>

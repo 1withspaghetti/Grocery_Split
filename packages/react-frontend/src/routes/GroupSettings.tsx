@@ -22,6 +22,9 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const [deleteOpen, setDeleteOpen] = useState(false);
+	const [leaveOpen, setLeaveOpen] = useState(false);
+	// The member the owner is about to remove
+	const [removing, setRemoving] = useState<User | null>(null);
 	const [copyStatus, setCopyStatus] = useState("");
 	const nameId = useId();
 	const [name, setName] = useState(group.name);
@@ -90,6 +93,24 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey });
 			void navigate("/groups", { replace: true });
+		}
+	});
+
+	// Removes someone from the group, the owner can remove anyone else and anyone can remove themselves
+	const removeMember = useMutation({
+		mutationFn: (userId: string) =>
+			parseResponse(
+				client.api.groups[":groupId"].members[":userId"].$delete({ param: { ...param, userId } })
+			),
+		onSuccess: (_, userId) => {
+			if (userId === session?.user.id) {
+				void queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey });
+				void navigate("/groups", { replace: true });
+				return;
+			}
+			setRemoving(null);
+			if (newOwner === userId) setNewOwner(group.ownerId);
+			void queryClient.invalidateQueries({ queryKey: membersQuery(group.id).queryKey });
 		}
 	});
 
@@ -250,6 +271,21 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 									{member.id === group.ownerId && (
 										<span className="text-xs text-muted-foreground">Current owner</span>
 									)}
+									{isOwner && member.id !== group.ownerId && (
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											aria-label={`Remove ${member.name}`}
+											onClick={(event) => {
+												event.preventDefault();
+												removeMember.reset();
+												setRemoving(member);
+											}}
+											className="text-destructive">
+											Remove
+										</Button>
+									)}
 								</label>
 							))}
 						</div>
@@ -267,6 +303,47 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 						Transfer ownership
 					</Button>
 				</form>
+				<DeleteConfirmationDialog
+					open={removing !== null}
+					onOpenChange={(open) => !open && setRemoving(null)}
+					title={`Remove ${removing?.name ?? "member"}?`}
+					description="They'll lose access to this group. Their past trips and payments stay in the balances."
+					confirmLabel="Remove member"
+					pendingLabel="Removing…"
+					pending={removeMember.isPending}
+					error={removeMember.error ? errorMessage(removeMember.error) : undefined}
+					onConfirm={() => removing && removeMember.mutate(removing.id)}
+				/>
+			</Card>
+			<Card className="gap-3 rounded-2xl p-4 shadow-sm sm:p-5">
+				<h2 className="font-heading text-base font-semibold">Leave group</h2>
+				<p className="text-sm text-muted-foreground">
+					{isOwner
+						? "Transfer ownership to another member before leaving this group."
+						: "You'll need a new invite code to join this group again."}
+				</p>
+				<Button
+					type="button"
+					variant="destructive"
+					disabled={isOwner}
+					onClick={() => {
+						removeMember.reset();
+						setLeaveOpen(true);
+					}}
+					className="h-11 w-full rounded-xl font-semibold">
+					Leave group
+				</Button>
+				<DeleteConfirmationDialog
+					open={leaveOpen}
+					onOpenChange={setLeaveOpen}
+					title={`Leave ${group.name}?`}
+					description="You'll lose access to this group. Your past trips and payments stay in the balances."
+					confirmLabel="Leave group"
+					pendingLabel="Leaving…"
+					pending={removeMember.isPending}
+					error={removeMember.error ? errorMessage(removeMember.error) : undefined}
+					onConfirm={() => session && removeMember.mutate(session.user.id)}
+				/>
 			</Card>
 			<Card className="gap-3 rounded-2xl p-4 shadow-sm sm:p-5">
 				<h2 className="font-heading text-base font-semibold">Delete group</h2>

@@ -1,7 +1,12 @@
 import { Popover } from "@base-ui/react/popover";
 import type { User } from "@grocery-split/validation";
 import { ChevronDown, Users } from "lucide-react";
-import { AvatarGroup, AvatarGroupCount, UserAvatar } from "@/components/ui/avatar";
+import {
+	AvatarGroup,
+	AvatarGroupCount,
+	FormerMemberAvatar,
+	UserAvatar
+} from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { TableCell } from "@/components/ui/table";
 
@@ -82,7 +87,25 @@ export function ItemSharesCell({
 	onChange: (shares: Record<string, number>) => void;
 	onOpenChange?: (open: boolean) => void;
 }) {
-	const selected = members.filter((member) => shares[member.id] !== undefined);
+	// People who left or were removed keep their share (shown as "?"), so editing doesn't change what everyone else pays.
+	// Until members load, nobody is treated as a former member
+	const formerIds = members.length
+		? Object.keys(shares).filter((id) => !members.some((member) => member.id === id))
+		: [];
+	const selected = [
+		...members
+			.filter((member) => shares[member.id] !== undefined)
+			.map((member) => ({ id: member.id, name: member.name, user: member as User | undefined })),
+		...formerIds.map((id) => ({ id, name: "Former member", user: undefined }))
+	];
+	const people = [
+		...members.map((member) => ({
+			id: member.id,
+			name: member.name,
+			user: member as User | undefined
+		})),
+		...formerIds.map((id) => ({ id, name: "Former member", user: undefined }))
+	];
 	return (
 		<TableCell className="p-0">
 			<Popover.Root onOpenChange={onOpenChange}>
@@ -92,9 +115,15 @@ export function ItemSharesCell({
 					className="flex h-9 w-full items-center gap-2 px-3 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
 					{selected.length > 0 ? (
 						<AvatarGroup>
-							{selected.slice(0, 2).map((member) => (
-								<UserAvatar key={member.id} user={member} size="sm" />
-							))}
+							{selected
+								.slice(0, 2)
+								.map((member) =>
+									member.user ? (
+										<UserAvatar key={member.id} user={member.user} size="sm" />
+									) : (
+										<FormerMemberAvatar key={member.id} size="sm" />
+									)
+								)}
 							{selected.length > 2 && <AvatarGroupCount>+{selected.length - 2}</AvatarGroupCount>}
 						</AvatarGroup>
 					) : (
@@ -113,7 +142,7 @@ export function ItemSharesCell({
 								Members and shares
 							</Popover.Title>
 							<div className="grid max-h-[min(24rem,60vh)] gap-2 overflow-y-auto overscroll-x-contain">
-								{members.map((member) => (
+								{people.map((member) => (
 									<div key={member.id} className="flex items-center gap-2">
 										<label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
 											<input
@@ -127,7 +156,11 @@ export function ItemSharesCell({
 													onChange(next);
 												}}
 											/>
-											<UserAvatar user={member} size="sm" />
+											{member.user ? (
+												<UserAvatar user={member.user} size="sm" />
+											) : (
+												<FormerMemberAvatar size="sm" />
+											)}
 											<span className="truncate">{member.name}</span>
 										</label>
 										<Input

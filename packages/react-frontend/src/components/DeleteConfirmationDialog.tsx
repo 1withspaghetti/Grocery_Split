@@ -14,6 +14,8 @@ interface DeleteConfirmationDialogProps {
 	title: string;
 	description: string;
 	confirmLabel: string;
+	// Shown on the confirm button while it's working
+	pendingLabel?: string;
 	pending: boolean;
 	error?: string;
 	onConfirm: () => void;
@@ -25,6 +27,7 @@ function DeleteConfirmationDialog({
 	title,
 	description,
 	confirmLabel,
+	pendingLabel = "Deleting…",
 	pending,
 	error,
 	onConfirm
@@ -54,7 +57,7 @@ function DeleteConfirmationDialog({
 						Cancel
 					</Button>
 					<Button type="button" variant="destructive" disabled={pending} onClick={onConfirm}>
-						{pending ? "Deleting…" : confirmLabel}
+						{pending ? pendingLabel : confirmLabel}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

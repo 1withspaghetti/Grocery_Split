@@ -1,6 +1,8 @@
 import type { PopulatedItem } from "@grocery-split/validation";
 import { Fragment, type ReactNode } from "react";
-import { AvatarGroup, AvatarGroupCount, UserAvatar } from "./ui/avatar";
+import { useQuery } from "@tanstack/react-query";
+import { AvatarGroup, AvatarGroupCount, FormerMemberAvatar, UserAvatar } from "./ui/avatar";
+import { membersQuery } from "@/lib/queries";
 import { formatPrice } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import InlineItemForm from "./InlineItemForm";
@@ -26,6 +28,11 @@ function ShoppingList({
 	onDelete: (item: PopulatedItem) => void;
 	confirmingDelete: boolean;
 }) {
+	const { data: members } = useQuery(membersQuery(groupId));
+	// Until members load, show everyone as they are instead of flashing "?"
+	const isFormer = (userId: string) =>
+		members !== undefined && !members.some((member) => member.id === userId);
+
 	return (
 		<Table className="table-fixed text-xs sm:text-sm">
 			<TableHeader>
@@ -67,9 +74,15 @@ function ShoppingList({
 									"-"
 								) : (
 									<AvatarGroup aria-label="Sharing this item" className="max-w-20">
-										{item.wantedBy.slice(0, 2).map((wantedItem) => (
-											<UserAvatar key={wantedItem.userId} user={wantedItem.user} size="sm" />
-										))}
+										{item.wantedBy
+											.slice(0, 2)
+											.map((wantedItem) =>
+												isFormer(wantedItem.userId) ? (
+													<FormerMemberAvatar key={wantedItem.userId} size="sm" />
+												) : (
+													<UserAvatar key={wantedItem.userId} user={wantedItem.user} size="sm" />
+												)
+											)}
 										{item.wantedBy.length > 2 && (
 											<AvatarGroupCount>+{item.wantedBy.length - 2}</AvatarGroupCount>
 										)}
