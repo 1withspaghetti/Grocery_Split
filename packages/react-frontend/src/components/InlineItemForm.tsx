@@ -166,6 +166,10 @@ function InlineItemForm({
 					aria-label={editing ? `Edit ${item.name}` : "Add an item"}
 					className="gap-0 overflow-hidden rounded-2xl p-0 shadow-sm ring-1 ring-foreground/10">
 					<form className="flex flex-col gap-3 p-3 sm:gap-4 sm:p-5" onSubmit={submit}>
+						<p className="text-sm text-muted-foreground">
+							Changing the price, shares, or trip can recalculate balances, even after payments have
+							been recorded.
+						</p>
 						<span className="sr-only" role="status">
 							{announcement}
 						</span>

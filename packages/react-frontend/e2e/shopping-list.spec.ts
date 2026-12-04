@@ -1,4 +1,5 @@
 import { test, expect, users, apartment4B } from "./fixtures.ts";
+import { API_BASE } from "../playwright.config.ts";
 
 // User story (#22): As a roommate, I want to specify which roommates are sharing a grocery item
 // so that people are only charged for items they use.
@@ -75,6 +76,48 @@ test.describe("group shopping list", () => {
 		await expect(page.getByRole("columnheader", { name: "Quantity" })).toHaveCount(0);
 		await page.getByRole("button", { name: "Add an item" }).click();
 		await expect(page.getByRole("textbox", { name: "Quantity", exact: true })).toBeVisible();
+	});
+
+	test("uses matching list columns and dashes for empty values on the main list and trips", async ({
+		page
+	}) => {
+		const base = `${API_BASE}/api/groups/${apartment4B.id}`;
+		const trip = await (
+			await page.request.post(`${base}/trips`, { data: { name: "Layout trip" } })
+		).json();
+		for (const [name, tripId] of [
+			["Empty main item", null],
+			["Empty trip item", trip.id]
+		] as const) {
+			const response = await page.request.post(`${base}/items`, {
+				data: { name, tripId, quantity: null, price: null, notes: null }
+			});
+			expect(response.ok()).toBeTruthy();
+		}
+		await page.reload();
+		const mainRow = page.getByRole("button", { name: "Edit Empty main item" });
+		await expect(mainRow.locator("td").nth(1)).toHaveText("-");
+		await expect(mainRow.locator("td").nth(2)).toHaveText("-");
+		const mainHeader = page.getByRole("columnheader", { name: "Quantity" });
+		const mainBox = await mainHeader.boundingBox();
+		expect(await mainHeader.evaluate((element) => getComputedStyle(element).textAlign)).toBe(
+			"left"
+		);
+		await page.goto(`/groups/${apartment4B.id}/trips/${trip.id}`);
+		const tripRow = page.getByRole("button", { name: "Edit Empty trip item" });
+		await expect(tripRow.locator("td").nth(1)).toHaveText("-");
+		await expect(tripRow.locator("td").nth(2)).toHaveText("-");
+		const priceHeader = page.getByRole("columnheader", { name: "Price" });
+		const tripBox = await priceHeader.boundingBox();
+		expect(await priceHeader.evaluate((element) => getComputedStyle(element).textAlign)).toBe(
+			"left"
+		);
+		expect(tripBox?.x).toBeCloseTo(mainBox!.x, 0);
+		expect(tripBox?.width).toBeCloseTo(mainBox!.width, 0);
+		await tripRow.click();
+		await page.getByRole("textbox", { name: "Price", exact: true }).fill("0");
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(tripRow.locator("td").nth(1)).toHaveText("$0.00");
 	});
 
 	test("protects an open list draft from view and sort changes", async ({ page }) => {

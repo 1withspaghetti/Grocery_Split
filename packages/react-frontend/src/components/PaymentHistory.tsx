@@ -126,7 +126,8 @@ function PaymentHistory({ groupId, transactions, memberById, currentUserId }: Pa
 								{confirming === transaction.id && (
 									<div className="mt-3 flex flex-col gap-2 border-t pt-3">
 										<p className="text-sm">
-											Delete this payment? What&rsquo;s owed will go back up.
+											Delete this payment? Group balances will be recalculated and who owes whom may
+											change.
 										</p>
 										{remove.error && (
 											<p role="alert" className="text-sm text-destructive">

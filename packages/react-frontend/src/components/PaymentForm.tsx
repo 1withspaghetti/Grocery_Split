@@ -12,6 +12,7 @@ interface PaymentFormProps {
 	initialAmount: number;
 	initialNote?: string | null;
 	maximum?: { amount: number; recipientName: string };
+	balanceWarning?: string;
 	pending: boolean;
 	saveError: string | null;
 	onSubmit: (fields: PaymentFields) => void;
@@ -24,6 +25,7 @@ export default function PaymentForm({
 	initialAmount,
 	initialNote,
 	maximum,
+	balanceWarning,
 	pending,
 	saveError,
 	onSubmit,
@@ -58,6 +60,7 @@ export default function PaymentForm({
 
 	return (
 		<form onSubmit={submit} aria-label={label} className="flex flex-col gap-3 border-t pt-3">
+			{balanceWarning && <p className="text-sm text-muted-foreground">{balanceWarning}</p>}
 			<div className="flex flex-col gap-1.5">
 				<label htmlFor={amountId} className="text-sm font-semibold">
 					Amount paid

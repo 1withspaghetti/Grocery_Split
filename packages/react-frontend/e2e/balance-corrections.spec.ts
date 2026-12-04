@@ -58,6 +58,33 @@ test("recalculates a settled purchase into a reverse debt after a price correcti
 	await page.goto(`/groups/${group.id}/balances`);
 	await expect(page.getByText("Everyone is settled up")).toBeVisible();
 	await page.goto(`/groups/${group.id}/trips/${trip.id}`);
+	await expect(
+		page.getByText("Changing who paid or an item's price, shares, or trip", { exact: false })
+	).toBeVisible();
+	await page.getByRole("button", { name: "Edit Correction item" }).click();
+	await expect(page.getByRole("dialog", { name: "Edit Correction item" })).toContainText(
+		"Changing the price, shares, or trip can recalculate balances"
+	);
+	await page
+		.getByRole("dialog", { name: "Edit Correction item" })
+		.getByRole("button", { name: "Cancel" })
+		.click();
+	await page.getByRole("button", { name: "Edit Correction item" }).click();
+	await page
+		.getByRole("dialog", { name: "Edit Correction item" })
+		.getByRole("button", { name: "Delete" })
+		.click();
+	await expect(page.getByRole("dialog", { name: "Delete item?" })).toContainText(
+		"recorded payments will remain"
+	);
+	await page
+		.getByRole("dialog", { name: "Delete item?" })
+		.getByRole("button", { name: "Cancel" })
+		.click();
+	await page
+		.getByRole("dialog", { name: "Edit Correction item" })
+		.getByRole("button", { name: "Cancel" })
+		.click();
 	await page.getByRole("button", { name: "Table view" }).click();
 	const price = page.getByLabel("Price for Correction item");
 	await price.fill("6");
@@ -85,6 +112,7 @@ test("recalculates a settled purchase into a reverse debt after a price correcti
 	await expect(page.getByRole("button", { name: "Mark as paid to Marilyn" })).toHaveCount(0);
 	await page.getByRole("button", { name: "Edit payment from Marilyn to Jake" }).click();
 	const form = page.getByRole("form", { name: "Edit payment" });
+	await expect(form).toContainText("Changing the amount recalculates group balances");
 	await form.getByLabel("Amount paid").fill("8");
 	await form.getByLabel("Note (optional)").fill("Corrected payment");
 	await form.getByRole("button", { name: "Save payment" }).click();
@@ -96,6 +124,9 @@ test("recalculates a settled purchase into a reverse debt after a price correcti
 		).status()
 	).toBe(403);
 	await page.getByRole("button", { name: "Delete payment from Marilyn to Jake" }).click();
+	await expect(page.getByText("Delete this payment?", { exact: false })).toContainText(
+		"Group balances will be recalculated"
+	);
 	await page.getByRole("button", { name: "Delete payment", exact: true }).click();
 	await expect(page.getByRole("list", { name: "Who owes who" })).toContainText("Marilyn owes Jake");
 	await expect(page.getByRole("list", { name: "Who owes who" })).toContainText("$6.00");
@@ -107,4 +138,53 @@ test("recalculates a settled purchase into a reverse debt after a price correcti
 	await logForm.getByLabel("Amount paid").fill("6");
 	await logForm.getByRole("button", { name: "Log payment" }).click();
 	await expect(page.getByText("Everyone is settled up")).toBeVisible();
+	await page.goto(`/groups/${group.id}/trips`);
+	await page.getByRole("button", { name: "Delete Correction trip" }).click();
+	const deleteTrip = page.getByRole("dialog", { name: "Delete Correction trip?" });
+	await expect(deleteTrip).toContainText("recorded payments will remain. Balances may reverse");
+	await deleteTrip.getByRole("button", { name: "Delete trip" }).click();
+	await page.getByRole("link", { name: "Balances", exact: true }).click();
+	await expect(page.getByRole("list", { name: "Who owes who" })).toContainText("Jake owes Marilyn");
+	await expect(page.getByRole("list", { name: "Who owes who" })).toContainText("$6.00");
+});
+
+test("warns before deleting a paid trip and preserves a concurrent rename when changing its payer", async ({
+	page,
+	signInAs
+}) => {
+	await signInAs(users.jake.id);
+	const api = page.request;
+	const groupResponse = await api.post(`${API_BASE}/api/groups`, {
+		data: { name: "Trip warning test" }
+	});
+	const group = await groupResponse.json();
+	const base = `${API_BASE}/api/groups/${group.id}`;
+	const tripResponse = await api.post(`${base}/trips`, {
+		data: { name: "Original name", paidById: users.jake.id }
+	});
+	const trip = await tripResponse.json();
+	await page.goto(`/groups/${group.id}/trips/${trip.id}`);
+	await expect(page.getByLabel("Paid by")).toHaveValue(users.jake.id);
+	// Keep the UI's old name cached while another client renames the trip.
+	expect(
+		(await api.patch(`${base}/trips/${trip.id}`, { data: { name: "Concurrent name" } })).ok()
+	).toBeTruthy();
+	const patch = page.waitForRequest(
+		(request) => request.method() === "PATCH" && request.url().endsWith(`/trips/${trip.id}`)
+	);
+	await page.getByLabel("Paid by").selectOption("");
+	expect((await patch).postDataJSON()).toEqual({ paidById: null });
+	await expect
+		.poll(async () => (await (await api.get(`${base}/trips/${trip.id}`)).json()).paidById)
+		.toBeNull();
+	expect((await (await api.get(`${base}/trips/${trip.id}`)).json()).name).toBe("Concurrent name");
+	await page.getByLabel("Paid by").selectOption(users.jake.id);
+	await expect
+		.poll(async () => (await (await api.get(`${base}/trips/${trip.id}`)).json()).paidById)
+		.toBe(users.jake.id);
+	await page.goto(`/groups/${group.id}/trips`);
+	await page.getByRole("button", { name: "Delete Concurrent name" }).click();
+	await expect(page.getByRole("dialog", { name: "Delete Concurrent name?" })).toContainText(
+		"recorded payments will remain. Balances may reverse"
+	);
 });

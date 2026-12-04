@@ -35,6 +35,7 @@ export default function EditPaymentForm({
 				submitLabel="Save payment"
 				initialAmount={transaction.amount}
 				initialNote={transaction.note}
+				balanceWarning="Changing the amount recalculates group balances and may reverse who owes whom."
 				pending={save.isPending}
 				saveError={save.error ? errorMessage(save.error) : null}
 				onSubmit={(fields) => save.mutate(fields)}

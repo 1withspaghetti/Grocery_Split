@@ -14,7 +14,7 @@ function TripPaidBySelect({ groupId, tripId }: { groupId: string; tripId: string
 			parseResponse(
 				client.api.groups[":groupId"].trips[":tripId"].$patch({
 					param: { groupId, tripId },
-					json: { name: trip!.name, paidById }
+					json: { paidById }
 				})
 			),
 		onSuccess: () => {

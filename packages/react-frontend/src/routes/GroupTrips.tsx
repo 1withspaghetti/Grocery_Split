@@ -199,7 +199,7 @@ function TripCard({ groupId, trip }: { groupId: string; trip: Trip }) {
 				open={deleteOpen}
 				onOpenChange={setDeleteOpen}
 				title={`Delete ${trip.name}?`}
-				description="This permanently deletes the trip. Its items will return to the group shopping list. This cannot be undone."
+				description="This permanently deletes the trip. Its items will return to the group shopping list. If it was paid, its purchase will no longer count toward balances, but recorded payments will remain. Balances may reverse. This cannot be undone."
 				confirmLabel="Delete trip"
 				pending={remove.isPending}
 				error={remove.error ? errorMessage(remove.error) : undefined}

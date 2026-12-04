@@ -31,11 +31,9 @@ function ShoppingList({
 			<TableHeader>
 				<TableRow className="text-sm">
 					<TableHead className="w-1/2 sm:w-3/5">Name</TableHead>
-					{displayField === "price" ? (
-						<TableHead className="w-1/4 text-right sm:w-1/5">Price</TableHead>
-					) : (
-						<TableHead className="w-1/4 sm:w-1/5">Quantity</TableHead>
-					)}
+					<TableHead className="w-1/4 sm:w-1/5">
+						{displayField === "price" ? "Price" : "Quantity"}
+					</TableHead>
 					<TableHead className="w-1/4 sm:w-1/5">Members</TableHead>
 				</TableRow>
 			</TableHeader>
@@ -57,22 +55,26 @@ function ShoppingList({
 							aria-label={`Edit ${item.name}`}
 							className="cursor-pointer focus-within:bg-muted/50">
 							<TableCell className="truncate text-base font-semibold">{item.name}</TableCell>
-							{displayField === "price" ? (
-								<TableCell className="truncate text-right">
-									{item.price !== null ? formatPrice(item.price) : "-"}
-								</TableCell>
-							) : (
-								<TableCell className="truncate">{item.quantity}</TableCell>
-							)}
+							<TableCell className="truncate">
+								{displayField === "price"
+									? item.price !== null
+										? formatPrice(item.price)
+										: "-"
+									: item.quantity?.trim() || "-"}
+							</TableCell>
 							<TableCell className="overflow-hidden">
-								<AvatarGroup aria-label="Sharing this item" className="max-w-20">
-									{item.wantedBy.slice(0, 2).map((wantedItem) => (
-										<UserAvatar key={wantedItem.userId} user={wantedItem.user} size="sm" />
-									))}
-									{item.wantedBy.length > 2 && (
-										<AvatarGroupCount>+{item.wantedBy.length - 2}</AvatarGroupCount>
-									)}
-								</AvatarGroup>
+								{item.wantedBy.length === 0 ? (
+									"-"
+								) : (
+									<AvatarGroup aria-label="Sharing this item" className="max-w-20">
+										{item.wantedBy.slice(0, 2).map((wantedItem) => (
+											<UserAvatar key={wantedItem.userId} user={wantedItem.user} size="sm" />
+										))}
+										{item.wantedBy.length > 2 && (
+											<AvatarGroupCount>+{item.wantedBy.length - 2}</AvatarGroupCount>
+										)}
+									</AvatarGroup>
+								)}
 							</TableCell>
 						</TableRow>
 						{editingItemId === item.id && (
