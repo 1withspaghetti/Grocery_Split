@@ -3,7 +3,7 @@ import type { AppEnv } from "../index.ts";
 import { db } from "../lib/db.ts";
 import { schema } from "@grocery-split/db";
 import { validator, type Transaction } from "@grocery-split/validation";
-import { eq, and, or } from "drizzle-orm";
+import { eq, and, or, ne, sum, isNotNull, sql } from "drizzle-orm";
 import { zValidator } from "../middleware/zValidator.ts";
 import {
 	validateGroupAndTransactionParam,
@@ -12,6 +12,7 @@ import {
 import { firstOrNotFound } from "../lib/firstOrNotFound.ts";
 import { nanoid } from "../lib/nanoid.ts";
 import { HTTPException } from "hono/http-exception";
+import { alias } from "drizzle-orm/sqlite-core";
 
 // Payments can be to or from a group member, or someone who left or was removed but still has
 // trips, shares or payments in the group, so what they owe or are owed can still be settled
@@ -52,6 +53,44 @@ async function validateUserId(groupId: string, userId: string | null | undefined
 
 // Is a route defined in ./groups.ts so auth is already enforced
 const transactions = new Hono<AppEnv<true>>()
+
+	// Get the debt pairs of all members from trip purchases (NOT including past transactions), may be circular
+	.get("/grocery-debts", validateGroupParam, async (c) => {
+		// subquery that links every item with the total parts
+		const wantedItemTotals = db
+			.select({ itemId: schema.wantedItem.itemId, total: sum(schema.wantedItem.parts).as("total") })
+			.from(schema.wantedItem)
+			.groupBy(schema.wantedItem.itemId)
+			.as(`wantedItemTotals`);
+
+		const to = alias(schema.membership, "to");
+		const from = alias(schema.membership, "from");
+		const res = await db
+			.select({
+				toId: to.userId,
+				fromId: from.userId,
+				amount: sql`IFNULL(SUM(${schema.item.price} * ${schema.wantedItem.parts} / NULLIF(${wantedItemTotals.total}, 0)), 0)`
+			})
+			.from(to)
+			.innerJoin(from, ne(to.userId, from.userId))
+			.innerJoin(schema.trip, eq(to.userId, schema.trip.paidById))
+			.innerJoin(schema.item, eq(schema.trip.id, schema.item.tripId))
+			.innerJoin(schema.wantedItem, eq(schema.item.id, schema.wantedItem.itemId))
+			.innerJoin(wantedItemTotals, eq(schema.wantedItem.itemId, wantedItemTotals.itemId))
+			.where(
+				and(
+					eq(to.groupId, c.var.groupId),
+					eq(from.groupId, c.var.groupId),
+					eq(schema.trip.groupId, c.var.groupId),
+					isNotNull(schema.item.price),
+					eq(schema.wantedItem.userId, from.userId)
+				)
+			)
+			.groupBy(to.userId, from.userId);
+
+		return c.json(res);
+	})
+
 	// Getting all items in the main list (if ?trip=null), or only a specific trip (?trip=id_here)
 	// Sorted with ?sort=createdAt|name|price&order=asc|desc, defaults to oldest first so new items are added to the bottom
 	.get("/", validateGroupParam, zValidator("query", validator.transactionSort), async (c) => {
