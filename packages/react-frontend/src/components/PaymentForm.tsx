@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { validator } from "@grocery-split/validation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useEditorGuard } from "@/hooks/useEditorGuard";
 
 export type PaymentFields = { amount: number; note: string | null };
 
@@ -17,6 +18,9 @@ interface PaymentFormProps {
 	onSubmit: (fields: PaymentFields) => void;
 	onCancel: () => void;
 	onDelete?: () => void;
+	showTopDivider?: boolean;
+	extraDirty?: boolean;
+	guardActive?: boolean;
 }
 
 export default function PaymentForm({
@@ -30,13 +34,22 @@ export default function PaymentForm({
 	saveError,
 	onSubmit,
 	onCancel,
-	onDelete
+	onDelete,
+	showTopDivider = true,
+	extraDirty = false,
+	guardActive = true
 }: PaymentFormProps) {
 	const amountId = useId();
 	const noteId = useId();
 	const [amount, setAmount] = useState(initialAmount.toFixed(2));
 	const [note, setNote] = useState(initialNote ?? "");
 	const [error, setError] = useState("");
+	const { announcement } = useEditorGuard(
+		guardActive,
+		extraDirty || amount !== initialAmount.toFixed(2) || note !== (initialNote ?? ""),
+		pending,
+		onCancel
+	);
 
 	function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -58,7 +71,14 @@ export default function PaymentForm({
 	}
 
 	return (
-		<form onSubmit={submit} aria-label={label} className="flex flex-col gap-3 border-t pt-3">
+		<form
+			onSubmit={submit}
+			aria-label={label}
+			data-active-editor
+			className={`flex flex-col gap-3 ${showTopDivider ? "border-t pt-3" : ""}`}>
+			<span className="sr-only" role="status">
+				{announcement}
+			</span>
 			{balanceWarning && <p className="text-sm text-muted-foreground">{balanceWarning}</p>}
 			{children}
 			<div className="flex flex-col gap-1.5">
@@ -95,14 +115,24 @@ export default function PaymentForm({
 			)}
 			<div className="flex justify-center gap-2">
 				{onDelete && (
-					<Button type="button" variant="destructive" onClick={onDelete} disabled={pending}>
+					<Button
+						data-editor-action
+						type="button"
+						variant="destructive"
+						onClick={onDelete}
+						disabled={pending}>
 						Delete
 					</Button>
 				)}
-				<Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>
+				<Button
+					data-editor-action
+					type="button"
+					variant="ghost"
+					onClick={onCancel}
+					disabled={pending}>
 					Cancel
 				</Button>
-				<Button type="submit" disabled={pending}>
+				<Button data-editor-action type="submit" disabled={pending}>
 					{pending ? "Saving…" : submitLabel}
 				</Button>
 			</div>

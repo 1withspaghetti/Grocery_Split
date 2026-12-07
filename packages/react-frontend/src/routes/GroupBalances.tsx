@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
-import { HandCoins, Plus, Wallet } from "lucide-react";
+import { HandCoins, Wallet } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { FormerMemberAvatar, UserAvatar } from "@/components/ui/avatar";
 import BalanceRow from "@/components/BalanceRow";
+import AddButton from "@/components/AddButton";
 import LogPaymentForm from "@/components/LogPaymentForm";
 import GeneralPaymentForm from "@/components/GeneralPaymentForm";
 import PaymentHistory from "@/components/PaymentHistory";
@@ -15,6 +16,9 @@ import { cn, formatPrice } from "@/lib/utils";
 function GroupBalances() {
 	const { groupId = "" } = useParams();
 	const [addingPayment, setAddingPayment] = useState(false);
+	useEffect(() => {
+		if (addingPayment) window.scrollTo({ top: 0 });
+	}, [addingPayment]);
 	// The debt ("fromId-toId") whose payment form is open
 	const [paying, setPaying] = useState<string | null>(null);
 	const balances = useQuery(balancesQuery(groupId));
@@ -60,24 +64,15 @@ function GroupBalances() {
 
 	return (
 		<section aria-label="Group balances" className="flex flex-col gap-4">
-			<Card className="gap-0 rounded-2xl py-0 shadow-sm">
-				<button
-					type="button"
-					className="flex w-full items-center gap-2 px-4 py-4 text-left font-heading text-base font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:px-5"
-					onClick={() => setAddingPayment(!addingPayment)}
-					aria-expanded={addingPayment}>
-					<Plus aria-hidden="true" className="size-4" /> Add a payment
-				</button>
-				{addingPayment && (
-					<div className="px-4 pb-4 sm:px-5">
-						<GeneralPaymentForm
-							groupId={groupId}
-							people={people}
-							onDone={() => setAddingPayment(false)}
-						/>
-					</div>
-				)}
-			</Card>
+			{addingPayment && (
+				<Card className="gap-0 rounded-2xl px-4 shadow-sm sm:px-5">
+					<GeneralPaymentForm
+						groupId={groupId}
+						people={people}
+						onDone={() => setAddingPayment(false)}
+					/>
+				</Card>
+			)}
 			<Card className="gap-0 rounded-2xl py-0 shadow-sm">
 				<h2 className="border-b px-4 py-4 font-heading text-lg font-semibold sm:px-5">Totals</h2>
 				<ul aria-label="Totals" className="divide-y">
@@ -190,6 +185,11 @@ function GroupBalances() {
 					memberById={memberById}
 				/>
 			</Card>
+			<AddButton
+				label="Add a payment"
+				disabled={addingPayment}
+				onClick={() => setAddingPayment(true)}
+			/>
 		</section>
 	);
 }

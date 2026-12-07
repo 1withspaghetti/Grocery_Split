@@ -41,6 +41,8 @@ export default function GeneralPaymentForm({
 	return (
 		<PaymentForm
 			label="Add a payment"
+			showTopDivider={false}
+			extraDirty={fromId !== "" || toId !== ""}
 			submitLabel="Add payment"
 			initialAmount={0}
 			pending={save.isPending}

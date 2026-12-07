@@ -83,7 +83,8 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 	const rename = useMutation({
 		mutationFn: (name: string) =>
 			parseResponse(client.api.groups[":groupId"].$patch({ param, json: { name } })),
-		onSuccess: () => {
+		onSuccess: (saved) => {
+			setName(saved.name);
 			setNameStatus("Group name saved.");
 			// Update the group header and the groups list.
 			void queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey, exact: true });
@@ -151,7 +152,16 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 	return (
 		<div className="flex flex-col gap-5">
 			<Card className="gap-0 rounded-2xl p-4 shadow-sm sm:p-5">
-				<form noValidate onSubmit={handleRename} className="flex flex-col gap-3">
+				<form
+					noValidate
+					onSubmit={handleRename}
+					onBlur={(event) => {
+						if (!event.currentTarget.contains(event.relatedTarget) && !rename.isPending) {
+							setName(group.name);
+							setNameError("");
+						}
+					}}
+					className="flex flex-col gap-3">
 					<label htmlFor={nameId} className="font-heading text-base font-semibold">
 						Group name
 					</label>
@@ -257,7 +267,15 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 			</Card>
 
 			<Card className="gap-0 rounded-2xl p-4 shadow-sm sm:p-5">
-				<form onSubmit={handleTransfer} className="flex flex-col gap-3">
+				<form
+					onSubmit={handleTransfer}
+					onBlur={(event) => {
+						if (!event.currentTarget.contains(event.relatedTarget) && !transfer.isPending) {
+							setNewOwner(group.ownerId);
+							setOwnerStatus("");
+						}
+					}}
+					className="flex flex-col gap-3">
 					<fieldset disabled={!isOwner} className="flex flex-col gap-3">
 						<legend className="mb-1 font-heading text-base font-semibold">Member Management</legend>
 						<p className="text-sm text-muted-foreground">

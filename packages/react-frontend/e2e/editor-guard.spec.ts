@@ -1,7 +1,100 @@
 import { test, expect, users, apartment4B } from "./fixtures.ts";
+import { API_BASE } from "../playwright.config.ts";
 
 test.beforeEach(async ({ signInAs }) => {
 	await signInAs(users.jake.id);
+});
+
+test("ownership selection resets when leaving the form and transfers explicitly", async ({
+	page,
+	signInAs
+}) => {
+	const group = await (
+		await page.request.post(`${API_BASE}/api/groups`, { data: { name: "Ownership test" } })
+	).json();
+	const base = `${API_BASE}/api/groups/${group.id}`;
+	const { code } = await (await page.request.post(`${base}/invites`)).json();
+	await signInAs(users.marilyn.id);
+	expect((await page.request.post(`${API_BASE}/api/invites/${code}`)).ok()).toBeTruthy();
+	await signInAs(users.jake.id);
+	await page.goto(`/groups/${group.id}/settings`);
+	const member = page.getByRole("radio", { name: users.marilyn.name });
+	const transfer = page.getByRole("button", { name: "Transfer ownership" });
+	await page.getByText(users.marilyn.name, { exact: true }).click();
+	await page.getByRole("heading", { name: "Invite members" }).click();
+	await expect(member).not.toBeChecked();
+	await expect(transfer).toBeDisabled();
+	await page.getByText(users.marilyn.name, { exact: true }).click();
+	await transfer.click();
+	await expect(page.getByText("Ownership transferred.")).toBeVisible();
+	const updated = await (await page.request.get(base)).json();
+	expect(updated.ownerId).toBe(users.marilyn.id);
+});
+
+test("payment forms dismiss clean drafts and guard changes", async ({ page }) => {
+	const base = `${API_BASE}/api/groups/${apartment4B.id}`;
+	const response = await page.request.post(`${base}/transactions`, {
+		data: { fromId: users.marilyn.id, toId: users.jake.id, amount: 17, note: null }
+	});
+	expect(response.ok()).toBeTruthy();
+	await page.goto(`/groups/${apartment4B.id}/balances`);
+	const outside = page.getByRole("link", { name: "List", exact: true });
+	await page.getByRole("button", { name: "Add a payment" }).click();
+	const add = page.getByRole("form", { name: "Add a payment" });
+	await outside.click();
+	await expect(add).toHaveCount(0);
+	await page.getByRole("button", { name: "Add a payment" }).click();
+	await add.getByRole("radio", { name: `Sender: ${users.jake.name}` }).check({ force: true });
+	await outside.click();
+	await expect(add).toBeVisible();
+	await expect(add.getByRole("button", { name: "Cancel" })).toHaveAttribute(
+		"data-editor-highlight",
+		""
+	);
+	await add.getByRole("button", { name: "Cancel" }).click();
+	const logButton = page.getByRole("button", { name: /Mark as paid to/ }).first();
+	await logButton.click();
+	const log = page.getByRole("form", { name: /Log a payment to/ });
+	await outside.click();
+	await expect(log).toHaveCount(0);
+	await logButton.click();
+	await log.getByLabel("Note (optional)").fill("Draft");
+	await outside.click();
+	await expect(log).toBeVisible();
+	await log.getByRole("button", { name: "Cancel" }).click();
+	await page
+		.getByRole("button", { name: /Edit payment from Marilyn to Jake/ })
+		.first()
+		.click();
+	const edit = page.getByRole("form", { name: "Edit payment" });
+	await edit.getByLabel("Note (optional)").fill("Draft");
+	await outside.click();
+	await expect(edit).toBeVisible();
+	await edit.getByRole("button", { name: "Delete" }).click();
+	await expect(page.getByRole("dialog", { name: "Delete payment?" })).toBeVisible();
+	await page
+		.getByRole("dialog", { name: "Delete payment?" })
+		.getByRole("button", { name: "Cancel" })
+		.click();
+	await edit.getByRole("button", { name: "Cancel" }).click();
+});
+
+test("group name resets when leaving the rename form and still saves explicitly", async ({
+	page
+}) => {
+	await page.goto(`/groups/${apartment4B.id}/settings`);
+	const name = page.getByLabel("Group name");
+	const original = await name.inputValue();
+	await name.fill("Unsaved name");
+	await page.getByRole("heading", { name: "Invite members" }).click();
+	await expect(name).toHaveValue(original);
+	await name.fill("Saved name");
+	await page.getByRole("button", { name: "Save name" }).click();
+	await expect(page.getByRole("status").filter({ hasText: "Group name saved." })).toBeVisible();
+	await expect(name).toHaveValue("Saved name");
+	await name.fill(original);
+	await page.getByRole("button", { name: "Save name" }).click();
+	await expect(name).toHaveValue(original);
 });
 
 test("group drafts guard outside clicks and allow joining", async ({ page }) => {

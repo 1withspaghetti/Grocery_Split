@@ -9,12 +9,14 @@ export default function EditPaymentForm({
 	groupId,
 	transaction,
 	onDone,
-	onDelete
+	onDelete,
+	confirmingDelete
 }: {
 	groupId: string;
 	transaction: Transaction;
 	onDone: () => void;
 	onDelete: () => void;
+	confirmingDelete: boolean;
 }) {
 	const queryClient = useQueryClient();
 	const save = useMutation({
@@ -34,6 +36,7 @@ export default function EditPaymentForm({
 		<div className="mt-3">
 			<PaymentForm
 				label="Edit payment"
+				guardActive={!confirmingDelete}
 				submitLabel="Save"
 				initialAmount={transaction.amount}
 				initialNote={transaction.note}

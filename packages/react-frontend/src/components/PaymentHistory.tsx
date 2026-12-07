@@ -94,6 +94,7 @@ function PaymentHistory({ groupId, transactions, memberById }: PaymentHistoryPro
 								<EditPaymentForm
 									groupId={groupId}
 									transaction={transaction}
+									confirmingDelete={confirming === transaction.id}
 									onDone={() => setEditing(null)}
 									onDelete={() => {
 										remove.reset();
