@@ -26,7 +26,7 @@ function HomePage() {
 	return (
 		<main className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background p-5">
 			<div className="mt-24 flex flex-col items-center gap-6 text-center">
-				<div className="size-16 rounded-3xl bg-primary" aria-hidden="true" />
+				<img src="/favicon.svg" alt="Grocery Split logo" className="h-24 w-auto" />
 
 				<div className="flex flex-col gap-3">
 					<h1 className="font-heading text-lg font-semibold">Grocery Split</h1>
