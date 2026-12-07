@@ -46,6 +46,19 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 		queryFn: () => parseResponse(client.api.groups[":groupId"].invites.$get({ param }))
 	});
 	const invite = invites.data?.find((item) => item.createdById === session?.user.id);
+	const inviteLink = invite
+		? `https://grocery-split.tyler.place/invite/${encodeURIComponent(invite.code)}`
+		: "";
+	function copyInvite(value: string, label: "code" | "link") {
+		if (!navigator.clipboard) {
+			setCopyStatus(`Couldn't copy the ${label}. Select it to copy manually.`);
+			return;
+		}
+		void navigator.clipboard.writeText(value).then(
+			() => setCopyStatus(`${label === "code" ? "Code" : "Link"} copied.`),
+			() => setCopyStatus(`Couldn't copy the ${label}. Select it to copy manually.`)
+		);
+	}
 	useEffect(() => {
 		if (!invite) return;
 		const timer = window.setTimeout(
@@ -180,32 +193,43 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 			<Card className="gap-3 rounded-2xl p-4 shadow-sm sm:p-5">
 				<h2 className="font-heading text-base font-semibold">Invite members</h2>
 				<p className="text-sm text-muted-foreground">
-					Generate an invite code to share with someone joining this group.
+					Generate an invite code or link to share with someone joining this group.
 				</p>
-				<div className="flex gap-2">
-					<Input
-						aria-label="Invite code"
-						placeholder="No code generated"
-						value={invite?.code ?? ""}
-						readOnly
-						className="h-11 rounded-xl"
-					/>
-					<Button
-						type="button"
-						variant="outline"
-						disabled={!invite}
-						className="h-11 rounded-xl"
-						onClick={() => {
-							if (invite && !navigator.clipboard) {
-								setCopyStatus("Couldn't copy the code. Select it to copy manually.");
-							} else if (invite)
-								void navigator.clipboard.writeText(invite.code).then(
-									() => setCopyStatus("Code copied."),
-									() => setCopyStatus("Couldn't copy the code. Select it to copy manually.")
-								);
-						}}>
-						Copy code
-					</Button>
+				<div className="flex flex-col gap-2">
+					<div className="flex gap-2">
+						<Input
+							aria-label="Invite code"
+							placeholder="No code generated"
+							value={invite?.code ?? ""}
+							readOnly
+							className="h-11 min-w-0 rounded-xl"
+						/>
+						<Button
+							type="button"
+							variant="outline"
+							disabled={!invite}
+							className="h-11 w-28 shrink-0 rounded-xl"
+							onClick={() => invite && copyInvite(invite.code, "code")}>
+							Copy code
+						</Button>
+					</div>
+					<div className="flex gap-2">
+						<Input
+							aria-label="Invite link"
+							placeholder="No link generated"
+							value={inviteLink}
+							readOnly
+							className="h-11 min-w-0 rounded-xl"
+						/>
+						<Button
+							type="button"
+							variant="outline"
+							disabled={!invite}
+							className="h-11 w-28 shrink-0 rounded-xl"
+							onClick={() => copyInvite(inviteLink, "link")}>
+							Copy link
+						</Button>
+					</div>
 				</div>
 				<Button
 					type="button"
