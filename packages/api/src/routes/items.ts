@@ -49,7 +49,7 @@ async function validateShareMembers(groupId: string, itemId: string, userIds: st
 // Is a route defined in ./groups.ts so auth is already enforced
 const items = new Hono<AppEnv<true>>()
 	// Getting all items in the main list (if ?trip=null), or only a specific trip (?trip=id_here)
-	// Sorted with ?sort=createdAt|name|price&order=asc|desc, defaults to oldest first so new items are added to the bottom
+	// Sorted with ?sort=createdAt|name|price&order=asc|desc; defaults to newest first.
 	.get("/", validateGroupParam, zValidator("query", validator.itemListQuery), async (c) => {
 		const { tripId, sort, order } = c.req.valid("query");
 

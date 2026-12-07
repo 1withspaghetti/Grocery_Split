@@ -5,7 +5,10 @@ import { authClient } from "@/lib/client";
 function ShareMemberPicker({ members, onAdd }: { members: User[]; onAdd: (id: string) => void }) {
 	const { data: session } = authClient.useSession();
 	const sortedMembers = [...members].sort(
-		(a, b) => Number(b.id === session?.user.id) - Number(a.id === session?.user.id)
+		(a, b) =>
+			Number(b.id === session?.user.id) - Number(a.id === session?.user.id) ||
+			a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) ||
+			a.id.localeCompare(b.id)
 	);
 
 	return (

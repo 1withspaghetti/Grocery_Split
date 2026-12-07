@@ -81,31 +81,44 @@ function GroupBalances() {
 			<Card className="gap-0 rounded-2xl py-0 shadow-sm">
 				<h2 className="border-b px-4 py-4 font-heading text-lg font-semibold sm:px-5">Totals</h2>
 				<ul aria-label="Totals" className="divide-y">
-					{[...(members.data ?? []), ...formerIds.map((id) => ({ id }))].map((person) => {
-						const total = totals.get(person.id) ?? 0;
-						const member = memberById.get(person.id);
-						return (
-							<li key={person.id} className="flex items-center gap-3 px-4 py-4 sm:px-5">
-								{member ? <UserAvatar user={member} size="sm" /> : <FormerMemberAvatar size="sm" />}
-								<p className="min-w-0 flex-1 truncate text-sm font-semibold">
-									{member?.name ?? "Former member"}
-								</p>
-								<p
-									className={cn(
-										"text-sm font-semibold tabular-nums",
-										total > 0 && "text-emerald-700",
-										total < 0 && "text-destructive",
-										total === 0 && "text-muted-foreground"
-									)}>
-									{total > 0
-										? `owed ${formatPrice(total)}`
-										: total < 0
-											? `owes ${formatPrice(-total)}`
-											: "settled up"}
-								</p>
-							</li>
-						);
-					})}
+					{[
+						...(members.data ?? []).map((member) => ({ id: member.id, name: member.name })),
+						...formerIds.map((id) => ({ id, name: "Former member" }))
+					]
+						.sort(
+							(a, b) =>
+								a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) ||
+								a.id.localeCompare(b.id)
+						)
+						.map((person) => {
+							const total = totals.get(person.id) ?? 0;
+							const member = memberById.get(person.id);
+							return (
+								<li key={person.id} className="flex items-center gap-3 px-4 py-4 sm:px-5">
+									{member ? (
+										<UserAvatar user={member} size="sm" />
+									) : (
+										<FormerMemberAvatar size="sm" />
+									)}
+									<p className="min-w-0 flex-1 truncate text-sm font-semibold">
+										{member?.name ?? "Former member"}
+									</p>
+									<p
+										className={cn(
+											"text-sm font-semibold tabular-nums",
+											total > 0 && "text-emerald-700",
+											total < 0 && "text-destructive",
+											total === 0 && "text-muted-foreground"
+										)}>
+										{total > 0
+											? `owed ${formatPrice(total)}`
+											: total < 0
+												? `owes ${formatPrice(-total)}`
+												: "settled up"}
+									</p>
+								</li>
+							);
+						})}
 				</ul>
 			</Card>
 

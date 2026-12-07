@@ -29,6 +29,10 @@ const group = new Hono<AppEnv<true>>()
 			.innerJoin(schema.membership, eq(schema.group.id, schema.membership.groupId))
 			.where(eq(schema.membership.userId, user.id));
 
+		res.sort(
+			(a, b) =>
+				a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) || a.id.localeCompare(b.id)
+		);
 		return c.json(res as Group[]);
 	})
 

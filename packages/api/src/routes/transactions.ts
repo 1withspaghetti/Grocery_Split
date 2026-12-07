@@ -97,30 +97,20 @@ const transactions = new Hono<AppEnv<true>>()
 			purchaseDebts.map((debt) => ({ ...debt, toId: debt.toId! })),
 			transactions
 		);
-		return c.json(simplifyDebts(totals));
+		const debts = simplifyDebts(totals).sort(
+			(a, b) =>
+				b.amount - a.amount || a.fromId.localeCompare(b.fromId) || a.toId.localeCompare(b.toId)
+		);
+		return c.json(debts);
 	})
 
-	// Getting all items in the main list (if ?trip=null), or only a specific trip (?trip=id_here)
-	// Sorted with ?sort=createdAt|name|price&order=asc|desc, defaults to oldest first so new items are added to the bottom
-	.get("/", validateGroupParam, zValidator("query", validator.transactionSort), async (c) => {
-		const { sort, order } = c.req.valid("query");
-
+	// List payments newest first, with ID breaking timestamp ties.
+	.get("/", validateGroupParam, async (c) => {
 		const res = await db.query.transaction.findMany({
 			where: {
 				groupId: c.var.groupId
 			},
-			orderBy: (item, { asc, desc }) => {
-				const direction = order === "asc" ? asc : desc;
-				// Transactions with the same value fall back to oldest first (id breaks ties so the order is stable)
-				const tiebreak = [asc(item.createdAt), asc(item.id)];
-
-				switch (sort) {
-					case "amount":
-						return [direction(item.amount), ...tiebreak];
-					default:
-						return [direction(item.createdAt), direction(item.id)];
-				}
-			}
+			orderBy: (item, { desc }) => [desc(item.createdAt), desc(item.id)]
 		});
 
 		return c.json(res as Transaction[]);

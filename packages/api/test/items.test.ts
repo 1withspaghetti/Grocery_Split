@@ -35,15 +35,15 @@ describe("items routes", () => {
 
 	// GET /api/groups/:id/items sorting
 
-	it("lists the main list oldest first by default", async () => {
+	it("lists the main list newest first by default", async () => {
 		// Both seeded items share a createdAt, so the id breaks the tie
-		expect(await listNames("")).toStrictEqual(["Orange Chicken", "Cheese"]);
+		expect(await listNames("")).toStrictEqual(["Cheese", "Orange Chicken"]);
 	});
 
-	it("lists the main list newest first", async () => {
-		expect(await listNames("?sort=createdAt&order=desc")).toStrictEqual([
-			"Cheese",
-			"Orange Chicken"
+	it("lists the main list oldest first when requested", async () => {
+		expect(await listNames("?sort=createdAt&order=asc")).toStrictEqual([
+			"Orange Chicken",
+			"Cheese"
 		]);
 	});
 

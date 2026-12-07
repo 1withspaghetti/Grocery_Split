@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { TableCell } from "@/components/ui/table";
+import { authClient } from "@/lib/client";
 
 export type ItemField = "name" | "quantity" | "price" | "notes" | "tripId";
 export type ItemValues = Record<ItemField, string>;
@@ -90,19 +91,26 @@ export function ItemSharesCell({
 	onChange: (shares: Record<string, number>) => void;
 	onOpenChange?: (open: boolean) => void;
 }) {
+	const { data: session } = authClient.useSession();
+	const sortedMembers = [...members].sort(
+		(a, b) =>
+			Number(b.id === session?.user.id) - Number(a.id === session?.user.id) ||
+			a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) ||
+			a.id.localeCompare(b.id)
+	);
 	// People who left or were removed keep their share (shown as "?"), so editing doesn't change what everyone else pays.
 	// Until members load, nobody is treated as a former member
 	const formerIds = members.length
 		? Object.keys(shares).filter((id) => !members.some((member) => member.id === id))
 		: [];
 	const selected = [
-		...members
+		...sortedMembers
 			.filter((member) => shares[member.id] !== undefined)
 			.map((member) => ({ id: member.id, name: member.name, user: member as User | undefined })),
 		...formerIds.map((id) => ({ id, name: "Former member", user: undefined }))
 	];
 	const people = [
-		...members.map((member) => ({
+		...sortedMembers.map((member) => ({
 			id: member.id,
 			name: member.name,
 			user: member as User | undefined

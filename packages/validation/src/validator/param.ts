@@ -39,17 +39,21 @@ export const tripQuery = z.object({
 	tripId: idValidator.optional()
 });
 
-// How an item list is sorted, defaults to oldest first so new items are added to the bottom
-export const itemSort = z.object({
+// Default to newest first, while name and price default to ascending.
+const itemSortFields = z.object({
 	sort: z.enum(["createdAt", "name", "price"]).default("createdAt"),
-	order: z.enum(["asc", "desc"]).default("asc")
+	order: z.enum(["asc", "desc"]).optional()
 });
+const withItemSortDefaults = <
+	T extends { sort: "createdAt" | "name" | "price"; order?: "asc" | "desc" }
+>(
+	value: T
+) => ({
+	...value,
+	order: value.order ?? (value.sort === "createdAt" ? ("desc" as const) : ("asc" as const))
+});
+export const itemSort = itemSortFields.transform(withItemSortDefaults);
 
 export type ItemSort = z.infer<typeof itemSort>;
 
-export const itemListQuery = tripQuery.extend(itemSort.shape);
-
-export const transactionSort = z.object({
-	sort: z.enum(["createdAt", "amount"]).default("createdAt"),
-	order: z.enum(["asc", "desc"]).default("asc")
-});
+export const itemListQuery = tripQuery.extend(itemSortFields.shape).transform(withItemSortDefaults);

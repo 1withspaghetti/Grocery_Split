@@ -26,9 +26,7 @@ function PaymentHistory({ groupId, transactions, memberById }: PaymentHistoryPro
 	// The payment asking "Delete this payment?"
 	const [confirming, setConfirming] = useState<string | null>(null);
 	const [editing, setEditing] = useState<string | null>(null);
-	const newestFirst = [...transactions].sort(
-		(a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id)
-	);
+	const newestFirst = transactions;
 	const shown = showAll ? newestFirst : newestFirst.slice(0, PREVIEW_COUNT);
 
 	// Deleting a payment logged by mistake puts the debt back

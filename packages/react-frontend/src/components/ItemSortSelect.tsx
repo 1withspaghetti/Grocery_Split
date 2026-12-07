@@ -2,8 +2,8 @@ import type { ItemSort } from "@grocery-split/validation";
 import { ArrowUpDown } from "lucide-react";
 
 const sortOptions: { label: string; value: ItemSort; needsPrice?: boolean }[] = [
-	{ label: "Oldest first", value: { sort: "createdAt", order: "asc" } },
 	{ label: "Newest first", value: { sort: "createdAt", order: "desc" } },
+	{ label: "Oldest first", value: { sort: "createdAt", order: "asc" } },
 	{ label: "Name (A-Z)", value: { sort: "name", order: "asc" } },
 	{ label: "Name (Z-A)", value: { sort: "name", order: "desc" } },
 	{ label: "Price (low to high)", value: { sort: "price", order: "asc" }, needsPrice: true },

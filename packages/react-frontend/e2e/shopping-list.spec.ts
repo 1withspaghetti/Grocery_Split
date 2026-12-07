@@ -754,7 +754,7 @@ test.describe("group shopping list", () => {
 			expect(res.ok()).toBeTruthy();
 		}
 		await page.reload();
-		const lastItem = page.getByRole("button", { name: "Edit Floating 30" });
+		const lastItem = page.getByRole("button", { name: /^Edit Floating \d+$/ }).last();
 		await expect(lastItem).toBeAttached();
 
 		// Same place on screen with a long list, before and after scrolling to the end

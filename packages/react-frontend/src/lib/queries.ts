@@ -58,10 +58,7 @@ export const itemQuery = (groupId: string, itemId: string) =>
 export const transactionsQuery = (groupId: string) =>
 	queryOptions({
 		queryKey: queryKeys.transactions(groupId),
-		queryFn: () =>
-			parseResponse(
-				group.transactions.$get({ param: { groupId }, query: validator.transactionSort.parse({}) })
-			)
+		queryFn: () => parseResponse(group.transactions.$get({ param: { groupId } }))
 	});
 
 export const balancesQuery = (groupId: string) =>
