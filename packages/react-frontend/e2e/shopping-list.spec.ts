@@ -579,4 +579,57 @@ test.describe("group shopping list", () => {
 			"Prices Entered"
 		);
 	});
+
+	test("keeps the add button floating in the same place above the tabs", async ({ page }) => {
+		// A new group, so filling its list doesn't change the seeded data the other tests use
+		const groupResponse = await page.request.post(`${API_BASE}/api/groups`, {
+			data: { name: "Floating button group" }
+		});
+		expect(groupResponse.ok()).toBeTruthy();
+		const group = await groupResponse.json();
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(`/groups/${group.id}/list`);
+		await expect(page.getByText("No items yet")).toBeVisible();
+
+		const addButton = page.getByRole("button", { name: "Add an item" });
+		const tabs = page.getByRole("navigation", { name: "Group sections" });
+		const emptyBox = (await addButton.boundingBox())!;
+		// Within a pixel, the browser rounds the scroll position
+		const expectSamePlace = async () => {
+			const box = (await addButton.boundingBox())!;
+			expect(Math.abs(box.x - emptyBox.x)).toBeLessThanOrEqual(1);
+			expect(Math.abs(box.y - emptyBox.y)).toBeLessThanOrEqual(1);
+		};
+		expect(emptyBox.y + emptyBox.height).toBeLessThanOrEqual((await tabs.boundingBox())!.y);
+
+		for (let i = 1; i <= 30; i++) {
+			const res = await page.request.post(`${API_BASE}/api/groups/${group.id}/items`, {
+				data: { name: `Floating ${i}`, quantity: null, notes: null, price: null, tripId: null }
+			});
+			expect(res.ok()).toBeTruthy();
+		}
+		await page.reload();
+		const lastItem = page.getByRole("button", { name: "Edit Floating 30" });
+		await expect(lastItem).toBeAttached();
+
+		// Same place on screen with a long list, before and after scrolling to the end
+		await expectSamePlace();
+		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+		await expect(lastItem).toBeInViewport();
+		await expectSamePlace();
+		// The last item is never hidden behind the button
+		const lastBox = (await lastItem.boundingBox())!;
+		expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(emptyBox.y);
+		await addButton.click();
+		await expect(page.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
+
+		// On a wide screen it lines up with the right edge of the page content, not the window
+		await page.getByRole("button", { name: "Cancel", exact: true }).click();
+		await page.setViewportSize({ width: 1440, height: 900 });
+		const buttonBox = (await addButton.boundingBox())!;
+		const listBox = (await page
+			.getByRole("region", { name: "Group shopping list" })
+			.boundingBox())!;
+		expect(buttonBox.x + buttonBox.width).toBeCloseTo(listBox.x + listBox.width, 0);
+	});
 });
