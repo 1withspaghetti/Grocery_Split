@@ -7,6 +7,9 @@ import { formatPrice } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import InlineItemForm from "./InlineItemForm";
 
+// How many people are shown before the rest are counted as "+N"
+const SHOWN_MEMBERS = 5;
+
 function ShoppingList({
 	groupId,
 	tripId,
@@ -37,11 +40,9 @@ function ShoppingList({
 		<Table className="table-fixed text-xs sm:text-sm">
 			<TableHeader>
 				<TableRow className="text-sm">
-					<TableHead className="w-1/2 sm:w-3/5">Name</TableHead>
-					<TableHead className="w-1/4 sm:w-1/5">
-						{displayField === "price" ? "Price" : "Quantity"}
-					</TableHead>
-					<TableHead className="w-1/4 sm:w-1/5">Members</TableHead>
+					<TableHead className="w-[42%] sm:w-3/5">Name</TableHead>
+					<TableHead className="w-1/5">{displayField === "price" ? "Price" : "Quantity"}</TableHead>
+					<TableHead className="w-[38%] sm:w-1/5">Members</TableHead>
 				</TableRow>
 			</TableHeader>
 			<TableBody>
@@ -73,9 +74,9 @@ function ShoppingList({
 								{item.wantedBy.length === 0 ? (
 									"-"
 								) : (
-									<AvatarGroup aria-label="Sharing this item" className="max-w-20">
+									<AvatarGroup aria-label="Sharing this item">
 										{item.wantedBy
-											.slice(0, 2)
+											.slice(0, SHOWN_MEMBERS)
 											.map((wantedItem) =>
 												isFormer(wantedItem.userId) ? (
 													<FormerMemberAvatar key={wantedItem.userId} size="sm" />
@@ -83,8 +84,8 @@ function ShoppingList({
 													<UserAvatar key={wantedItem.userId} user={wantedItem.user} size="sm" />
 												)
 											)}
-										{item.wantedBy.length > 2 && (
-											<AvatarGroupCount>+{item.wantedBy.length - 2}</AvatarGroupCount>
+										{item.wantedBy.length > SHOWN_MEMBERS && (
+											<AvatarGroupCount>+{item.wantedBy.length - SHOWN_MEMBERS}</AvatarGroupCount>
 										)}
 									</AvatarGroup>
 								)}

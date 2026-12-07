@@ -228,9 +228,9 @@ export default function ShoppingTable({
 						<TableHead className="w-[19%]">Name</TableHead>
 						<TableHead className="w-[13%]">Quantity</TableHead>
 						<TableHead className="w-[10%]">Price</TableHead>
-						<TableHead className="w-[18%]">Notes</TableHead>
+						<TableHead className="w-[15%]">Notes</TableHead>
 						<TableHead className="w-[20%]">Trip</TableHead>
-						<TableHead className="w-[14%]">Shares</TableHead>
+						<TableHead className="w-[17%]">Shares</TableHead>
 						<TableHead className="w-[6%]">
 							<span className="sr-only">Actions</span>
 						</TableHead>

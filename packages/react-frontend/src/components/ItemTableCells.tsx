@@ -70,6 +70,9 @@ export function ItemTableCells({
 	);
 }
 
+// How many people are shown before the rest are counted as "+N"
+const SHOWN_MEMBERS = 5;
+
 export function ItemSharesCell({
 	label,
 	members,
@@ -116,7 +119,7 @@ export function ItemSharesCell({
 					{selected.length > 0 ? (
 						<AvatarGroup>
 							{selected
-								.slice(0, 2)
+								.slice(0, SHOWN_MEMBERS)
 								.map((member) =>
 									member.user ? (
 										<UserAvatar key={member.id} user={member.user} size="sm" />
@@ -124,7 +127,9 @@ export function ItemSharesCell({
 										<FormerMemberAvatar key={member.id} size="sm" />
 									)
 								)}
-							{selected.length > 2 && <AvatarGroupCount>+{selected.length - 2}</AvatarGroupCount>}
+							{selected.length > SHOWN_MEMBERS && (
+								<AvatarGroupCount>+{selected.length - SHOWN_MEMBERS}</AvatarGroupCount>
+							)}
 						</AvatarGroup>
 					) : (
 						<span className="flex size-6 shrink-0 items-center justify-center">
