@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { generatePath, Link, NavLink, Outlet, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ListChecks, Settings, ShoppingCart, Wallet } from "lucide-react";
@@ -21,6 +22,24 @@ function GroupTabs() {
 	const { data: trip } = useQuery(tripQuery(groupId, params.tripId));
 	// Subtitle under the group name so each section is distinct, a trip shows its own name once loaded
 	const subtitle = trip?.name ?? page?.handle.title;
+	const mainRef = useRef<HTMLElement>(null);
+	const navRef = useRef<HTMLElement>(null);
+
+	// Floating add buttons (AddButton) stay this far from the bottom of the screen, so they sit the same
+	// gap above the tabs as the page content. Measured because the tabs change height on bigger screens
+	useLayoutEffect(() => {
+		const main = mainRef.current;
+		const nav = navRef.current;
+		if (!main || !nav) return;
+		const update = () =>
+			main.style.setProperty(
+				"--add-button-bottom",
+				`${nav.getBoundingClientRect().height + parseFloat(getComputedStyle(main).rowGap)}px`
+			);
+		const observer = new ResizeObserver(update);
+		observer.observe(nav);
+		return () => observer.disconnect();
+	}, [group]);
 
 	if (isPending) {
 		return (
@@ -42,7 +61,9 @@ function GroupTabs() {
 	}
 
 	return (
-		<main className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-4 bg-background p-3 sm:gap-6 sm:p-6 lg:p-8">
+		<main
+			ref={mainRef}
+			className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-4 bg-background p-3 sm:gap-6 sm:p-6 lg:p-8">
 			<header className="flex flex-col gap-4">
 				<div className="flex items-center gap-2 sm:gap-3">
 					<Button
@@ -80,6 +101,7 @@ function GroupTabs() {
 
 			{/* Bottom tabs, pinned to the bottom of the screen while scrolling */}
 			<nav
+				ref={navRef}
 				aria-label="Group sections"
 				className="sticky bottom-0 -mx-3 -mb-3 border-t bg-background px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:-mb-6 sm:px-6 lg:-mx-8 lg:-mb-8 lg:px-8">
 				<div className="grid grid-cols-3 gap-1 rounded-2xl bg-secondary/60 p-1">
