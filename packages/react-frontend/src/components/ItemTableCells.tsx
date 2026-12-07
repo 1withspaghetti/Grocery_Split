@@ -142,11 +142,11 @@ export function ItemSharesCell({
 					<Popover.Positioner sideOffset={6} className="z-50">
 						<Popover.Popup
 							data-active-editor={activeEditor ? "" : undefined}
-							className="w-64 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
+							className="w-72 max-w-[calc(100vw-2rem)] rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
 							<Popover.Title className="mb-3 text-sm font-semibold">
 								Members and shares
 							</Popover.Title>
-							<div className="grid max-h-[min(24rem,60vh)] gap-2 overflow-y-auto overscroll-x-contain">
+							<div className="grid max-h-[min(24rem,60vh)] grid-cols-[minmax(0,1fr)] gap-2 overflow-x-hidden overflow-y-auto overscroll-x-contain">
 								{people.map((member) => (
 									<div key={member.id} className="flex items-center gap-2">
 										<label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
@@ -179,7 +179,7 @@ export function ItemSharesCell({
 											onChange={(event) =>
 												onChange({ ...shares, [member.id]: Number(event.target.value) })
 											}
-											className="h-8 w-16"
+											className="h-8 w-16 shrink-0"
 										/>
 									</div>
 								))}
