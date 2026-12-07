@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { AvatarGroup, UserAvatar } from "@/components/ui/avatar";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { ChevronRight, Users } from "lucide-react";
 import AddButton from "@/components/AddButton";
 import EmptyState from "@/components/EmptyState";
@@ -12,6 +12,13 @@ import { client } from "@/lib/client";
 import { parseResponse } from "hono/client";
 import { useState } from "react";
 import type { User } from "@grocery-split/validation";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuGroup,
+	DropdownMenuItem,
+	DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
 
 function GroupCard({
 	group,
@@ -67,13 +74,34 @@ function MyGroups() {
 		}
 	});
 
+	const navigate = useNavigate();
+
+	function signout() {
+		authClient
+			.signOut({
+				callbackURL: new URL("/", import.meta.env.VITE_FRONTEND_BASE).toString()
+			})
+			.then(() => navigate("/"));
+	}
+
 	return (
 		<main className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-4 bg-background p-3 sm:gap-6 sm:p-6 lg:p-8">
 			<header className="flex items-center justify-between gap-4">
 				<div>
 					<h1 className="font-heading text-xl font-bold sm:text-2xl">My Groups</h1>
 				</div>
-				{session && <UserAvatar user={session.user as User} />}
+				{session && (
+					<DropdownMenu>
+						<DropdownMenuTrigger render={<UserAvatar user={session.user as User} />}>
+							Open
+						</DropdownMenuTrigger>
+						<DropdownMenuContent>
+							<DropdownMenuGroup>
+								<DropdownMenuItem onClick={signout}>Log Out</DropdownMenuItem>
+							</DropdownMenuGroup>
+						</DropdownMenuContent>
+					</DropdownMenu>
+				)}
 			</header>
 
 			<section aria-label="Your groups" className="grid grid-cols-1 gap-3 sm:gap-4">
