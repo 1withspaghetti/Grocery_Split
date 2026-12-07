@@ -1,48 +1,41 @@
 import { test, expect } from "@playwright/test";
-import type { PopulatedItem, Transaction, Trip } from "@grocery-split/validation";
-import { calculateBalances, simplifyDebts } from "../src/lib/balances.ts";
+import { calculateBalances, simplifyDebts } from "../../api/src/lib/balances.ts";
 
-const trip = { id: "trip", paidById: "payer" } as Trip;
-function balances(price: number, shares: [string, number][], transactions: Transaction[] = []) {
-	const item = {
-		price,
-		wantedBy: shares.map(([userId, parts]) => ({ userId, parts }))
-	} as PopulatedItem;
-	return calculateBalances([trip], new Map([[trip.id, [item]]]), transactions);
-}
-
-test("allocates every cent with deterministic largest remainders", () => {
-	const shares: [string, number][] = [
-		["c", 1],
-		["a", 1],
-		["b", 1]
-	];
-	const result = balances(10, shares);
-	expect(result.totals.get("a")).toBe(-3.34);
-	expect(result.totals.get("b")).toBe(-3.33);
-	expect(result.totals.get("c")).toBe(-3.33);
-	expect(result.totals.get("payer")).toBe(10);
-	expect(balances(10, [...shares].reverse()).totals).toEqual(result.totals);
-	expect(balances(0.01, shares).totals.get("a")).toBe(-0.01);
-	expect(balances(0.01, shares).totals.get("payer")).toBe(0.01);
+test("applies payments and reverses an overpaid debt", () => {
+	const result = calculateBalances(
+		[{ fromId: "a", toId: "payer", cents: 300 }],
+		[{ fromId: "a", toId: "payer", amount: 4 }]
+	);
+	expect(result.get("a")).toBe(1);
+	expect(simplifyDebts(result)).toEqual([{ fromId: "payer", toId: "a", amount: 1 }]);
 });
 
-test("handles weighted shares, the payer's own share, large weights, and payments", () => {
-	const weighted = balances(0.05, [
-		["a", 1],
-		["b", 2],
-		["payer", 1]
+test("cancels circular debts without changing anyone's total", () => {
+	const result = calculateBalances(
+		[],
+		[
+			{ fromId: "a", toId: "b", amount: 1 },
+			{ fromId: "b", toId: "c", amount: 1 },
+			{ fromId: "c", toId: "d", amount: 1 },
+			{ fromId: "d", toId: "a", amount: 1 }
+		]
+	);
+	expect([...result.values()].every((total) => total === 0)).toBe(true);
+	expect(simplifyDebts(result)).toEqual([]);
+});
+
+test("rounds final balances deterministically while keeping the group settled", () => {
+	const purchases = [
+		{ fromId: "bob", toId: "alice", cents: 1.5 },
+		{ fromId: "carol", toId: "alice", cents: 1.5 }
+	];
+	const result = calculateBalances(purchases, []);
+	expect(Object.fromEntries(result)).toEqual({ alice: 0.03, bob: -0.01, carol: -0.02 });
+	expect(Object.fromEntries(calculateBalances([...purchases].reverse(), []))).toEqual(
+		Object.fromEntries(result)
+	);
+	expect(simplifyDebts(result)).toEqual([
+		{ fromId: "carol", toId: "alice", amount: 0.02 },
+		{ fromId: "bob", toId: "alice", amount: 0.01 }
 	]);
-	expect(weighted.totals.get("a")).toBe(-0.01);
-	expect(weighted.totals.get("b")).toBe(-0.03);
-	expect(weighted.totals.get("payer")).toBe(0.04);
-	const large = balances(99999, [
-		["a", 2147483647],
-		["b", 2147483646]
-	]);
-	expect(Math.round(-(large.totals.get("a")! + large.totals.get("b")!) * 100)).toBe(9999900);
-	const payment = { fromId: "a", toId: "payer", amount: 4 } as Transaction;
-	const corrected = balances(3, [["a", 1]], [payment]);
-	expect(corrected.totals.get("a")).toBe(1);
-	expect(simplifyDebts(corrected.totals)).toEqual([{ fromId: "payer", toId: "a", amount: 1 }]);
 });

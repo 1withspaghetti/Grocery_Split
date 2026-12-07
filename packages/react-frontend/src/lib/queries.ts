@@ -64,6 +64,12 @@ export const transactionsQuery = (groupId: string) =>
 			)
 	});
 
+export const balancesQuery = (groupId: string) =>
+	queryOptions({
+		queryKey: ["groups", groupId, "transactions", "grocery-debts"],
+		queryFn: () => parseResponse(group.transactions["grocery-debts"].$get({ param: { groupId } }))
+	});
+
 // The API sends { message } with its errors, use that when it's there
 export function errorMessage(error: Error) {
 	if (error instanceof DetailedError) {

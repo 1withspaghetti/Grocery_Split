@@ -556,11 +556,7 @@ test.describe("group shopping list", () => {
 		await page.getByLabel("Paid by").selectOption(users.jake.id);
 		await expect(page.getByLabel("Paid by")).toBeEnabled();
 		await page.getByRole("link", { name: "Balances", exact: true }).click();
-		await expect(
-			page.getByText(
-				"Some items on paid trips are missing a price or members and aren’t included in balances."
-			)
-		).toBeVisible();
+		await expect(page.getByRole("heading", { name: "Who owes who" })).toBeVisible();
 		await page.getByRole("link", { name: "Trips", exact: true }).click();
 		await expect(page.getByRole("link", { name: /Empty Test Trip/ })).toContainText(
 			"Prices Entered"

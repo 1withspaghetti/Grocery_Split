@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseResponse } from "hono/client";
 import { Wallet } from "lucide-react";
 import { client } from "@/lib/client";
-import { errorMessage, membersQuery, tripQuery, tripsQuery } from "@/lib/queries";
+import { errorMessage, membersQuery, tripQuery } from "@/lib/queries";
 
 // Lets anyone in the group pick who paid for a trip (or that nobody has yet)
 function TripPaidBySelect({ groupId, tripId }: { groupId: string; tripId: string }) {
@@ -18,7 +18,7 @@ function TripPaidBySelect({ groupId, tripId }: { groupId: string; tripId: string
 				})
 			),
 		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: tripsQuery(groupId).queryKey });
+			void queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
 		}
 	});
 

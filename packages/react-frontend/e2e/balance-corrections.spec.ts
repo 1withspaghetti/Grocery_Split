@@ -195,3 +195,55 @@ test("warns before deleting a paid trip and preserves a concurrent rename when c
 		"recorded payments will remain. Balances may reverse"
 	);
 });
+
+test("shows former members and settled members in totals from the debt array", async ({
+	page,
+	signInAs
+}) => {
+	await signInAs(users.jake.id);
+	const api = page.request;
+	const groupResponse = await api.post(`${API_BASE}/api/groups`, {
+		data: { name: "Former member balances" }
+	});
+	expect(groupResponse.ok()).toBeTruthy();
+	const group = await groupResponse.json();
+	const base = `${API_BASE}/api/groups/${group.id}`;
+	const inviteResponse = await api.post(`${base}/invites`);
+	expect(inviteResponse.ok()).toBeTruthy();
+	const { code } = await inviteResponse.json();
+	for (const userId of [users.marilyn.id, "user000000000003"]) {
+		await signInAs(userId);
+		expect((await api.post(`${API_BASE}/api/invites/${code}`)).ok()).toBeTruthy();
+	}
+	await signInAs(users.jake.id);
+	const tripResponse = await api.post(`${base}/trips`, {
+		data: { name: "Paid trip", paidById: users.jake.id }
+	});
+	expect(tripResponse.ok()).toBeTruthy();
+	const trip = await tripResponse.json();
+	const itemResponse = await api.post(`${base}/items`, {
+		data: { name: "Shared item", quantity: null, notes: null, price: 0.3, tripId: trip.id }
+	});
+	expect(itemResponse.ok()).toBeTruthy();
+	const item = await itemResponse.json();
+	expect(
+		(
+			await api.put(`${base}/items/${item.id}/shares`, {
+				data: [{ userId: users.marilyn.id, parts: 1 }]
+			})
+		).ok()
+	).toBeTruthy();
+	expect((await api.delete(`${base}/members/${users.marilyn.id}`)).ok()).toBeTruthy();
+
+	await page.goto(`/groups/${group.id}/balances`);
+	const totals = page.getByRole("list", { name: "Totals" });
+	await expect(totals.getByRole("listitem").filter({ hasText: "Jake" })).toContainText(
+		"owed $0.30"
+	);
+	await expect(totals.getByRole("listitem").filter({ hasText: "Former member" })).toContainText(
+		"owes $0.30"
+	);
+	await expect(totals.getByRole("listitem").filter({ hasText: "Conner" })).toContainText(
+		"settled up"
+	);
+});

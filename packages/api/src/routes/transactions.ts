@@ -12,7 +12,7 @@ import {
 import { firstOrNotFound } from "../lib/firstOrNotFound.ts";
 import { nanoid } from "../lib/nanoid.ts";
 import { HTTPException } from "hono/http-exception";
-import { alias } from "drizzle-orm/sqlite-core";
+import { calculateBalances, simplifyDebts } from "../lib/balances.ts";
 
 // Payments can be to or from a group member, or someone who left or was removed but still has
 // trips, shares or payments in the group, so what they owe or are owed can still be settled
@@ -54,41 +54,50 @@ async function validateUserId(groupId: string, userId: string | null | undefined
 // Is a route defined in ./groups.ts so auth is already enforced
 const transactions = new Hono<AppEnv<true>>()
 
-	// Get the debt pairs of all members from trip purchases (NOT including past transactions), may be circular
+	// Current group balances, including payments and former members.
 	.get("/grocery-debts", validateGroupParam, async (c) => {
-		// subquery that links every item with the total parts
+		// As in the original purchase-debt query, sum proportional shares by pair.
+		// Use trip payers and share owners directly so former members remain included.
 		const wantedItemTotals = db
 			.select({ itemId: schema.wantedItem.itemId, total: sum(schema.wantedItem.parts).as("total") })
 			.from(schema.wantedItem)
 			.groupBy(schema.wantedItem.itemId)
-			.as(`wantedItemTotals`);
-
-		const to = alias(schema.membership, "to");
-		const from = alias(schema.membership, "from");
-		const res = await db
-			.select({
-				toId: to.userId,
-				fromId: from.userId,
-				amount: sql`IFNULL(SUM(${schema.item.price} * ${schema.wantedItem.parts} / NULLIF(${wantedItemTotals.total}, 0)), 0)`
-			})
-			.from(to)
-			.innerJoin(from, ne(to.userId, from.userId))
-			.innerJoin(schema.trip, eq(to.userId, schema.trip.paidById))
-			.innerJoin(schema.item, eq(schema.trip.id, schema.item.tripId))
-			.innerJoin(schema.wantedItem, eq(schema.item.id, schema.wantedItem.itemId))
-			.innerJoin(wantedItemTotals, eq(schema.wantedItem.itemId, wantedItemTotals.itemId))
-			.where(
-				and(
-					eq(to.groupId, c.var.groupId),
-					eq(from.groupId, c.var.groupId),
-					eq(schema.trip.groupId, c.var.groupId),
-					isNotNull(schema.item.price),
-					eq(schema.wantedItem.userId, from.userId)
+			.as("wantedItemTotals");
+		const [purchaseDebts, transactions] = await Promise.all([
+			db
+				.select({
+					toId: schema.trip.paidById,
+					fromId: schema.wantedItem.userId,
+					cents: sql<number>`SUM(ROUND(${schema.item.price} * 100) * 1.0 * ${schema.wantedItem.parts} / NULLIF(${wantedItemTotals.total}, 0))`
+				})
+				.from(schema.trip)
+				.innerJoin(schema.item, eq(schema.trip.id, schema.item.tripId))
+				.innerJoin(schema.wantedItem, eq(schema.item.id, schema.wantedItem.itemId))
+				.innerJoin(wantedItemTotals, eq(schema.wantedItem.itemId, wantedItemTotals.itemId))
+				.where(
+					and(
+						eq(schema.trip.groupId, c.var.groupId),
+						eq(schema.item.groupId, c.var.groupId),
+						isNotNull(schema.trip.paidById),
+						isNotNull(schema.item.price),
+						ne(schema.wantedItem.userId, schema.trip.paidById)
+					)
 				)
-			)
-			.groupBy(to.userId, from.userId);
-
-		return c.json(res);
+				.groupBy(schema.trip.paidById, schema.wantedItem.userId),
+			db
+				.select({
+					fromId: schema.transaction.fromId,
+					toId: schema.transaction.toId,
+					amount: schema.transaction.amount
+				})
+				.from(schema.transaction)
+				.where(eq(schema.transaction.groupId, c.var.groupId))
+		]);
+		const totals = calculateBalances(
+			purchaseDebts.map((debt) => ({ ...debt, toId: debt.toId! })),
+			transactions
+		);
+		return c.json(simplifyDebts(totals));
 	})
 
 	// Getting all items in the main list (if ?trip=null), or only a specific trip (?trip=id_here)
