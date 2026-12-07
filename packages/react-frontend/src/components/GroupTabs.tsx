@@ -5,7 +5,8 @@ import { ChevronLeft, ListChecks, Settings, ShoppingCart, Wallet } from "lucide-
 import { Button } from "@/components/ui/button";
 import TripPaidBySelect from "@/components/TripPaidBySelect";
 import { usePageHandle } from "@/components/AppLayout";
-import { groupQuery, tripQuery } from "@/lib/queries";
+import { tripQuery } from "@/lib/queries";
+import { useGroupAccess } from "@/lib/useGroupAccess";
 import { cn } from "@/lib/utils";
 
 const tabs = [
@@ -18,7 +19,7 @@ function GroupTabs() {
 	const params = useParams();
 	const page = usePageHandle();
 	const groupId = params.groupId ?? "";
-	const { data: group, isPending } = useQuery(groupQuery(groupId));
+	const { data: group, isPending, inaccessible } = useGroupAccess(groupId);
 	const { data: trip } = useQuery(tripQuery(groupId, params.tripId));
 	// Subtitle under the group name so each section is distinct, a trip shows its own name once loaded
 	const subtitle = trip?.name ?? page?.handle.title;
@@ -41,6 +42,8 @@ function GroupTabs() {
 		return () => observer.disconnect();
 	}, [group]);
 
+	if (inaccessible) return null;
+
 	if (isPending) {
 		return (
 			<main className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-4 p-4 sm:p-6 lg:p-8">
@@ -52,7 +55,7 @@ function GroupTabs() {
 	if (!group) {
 		return (
 			<main className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-4 p-4 sm:p-6 lg:p-8">
-				<h1 className="font-heading text-xl font-bold">Group not found</h1>
+				<h1 className="font-heading text-xl font-bold">Could not load group</h1>
 				<Link to="/groups/" className="w-fit underline underline-offset-4">
 					Back to My Groups
 				</Link>

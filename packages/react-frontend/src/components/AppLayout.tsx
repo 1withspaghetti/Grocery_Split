@@ -1,8 +1,7 @@
 import { generatePath, Link, Outlet, useMatches, type UIMatch } from "react-router";
-import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { groupQuery } from "@/lib/queries";
+import { useGroupAccess } from "@/lib/useGroupAccess";
 import { cn } from "@/lib/utils";
 
 // Set as a route's `handle` in main.tsx to configure the header for that page
@@ -25,10 +24,8 @@ function AppLayout() {
 	const page = usePageHandle();
 	const isForm = page?.handle.layout === "form";
 	const groupId = page?.params.groupId;
-	const { data: group } = useQuery({
-		...groupQuery(groupId ?? ""),
-		enabled: Boolean(groupId && page?.handle.subtitle)
-	});
+	const { data: group, inaccessible } = useGroupAccess(groupId);
+	if (inaccessible) return null;
 	const subtitle = group && page?.handle.subtitle?.(group);
 
 	return (

@@ -13,7 +13,8 @@ import GroupSettings from "./routes/GroupSettings";
 import AppLayout, { type PageHandle } from "./components/AppLayout";
 import GroupTabs from "./components/GroupTabs";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { DetailedError } from "hono/client";
+import { DetailedError, parseResponse } from "hono/client";
+import { client } from "@/lib/client";
 
 // https://reactrouter.com/start/data/routing
 const router = createBrowserRouter([
@@ -106,9 +107,39 @@ function redirectIfSignedOut(error: Error) {
 		);
 }
 
+// A 404 for a specific item or trip does not necessarily mean the group is inaccessible.
+// Verify the group itself before redirecting, and share checks from concurrent failures.
+const checkingGroupAccess = new Set<string>();
+function handleRequestError(error: Error, queryKey?: readonly unknown[]) {
+	redirectIfSignedOut(error);
+	if (!(error instanceof DetailedError) || error.statusCode !== 404) return;
+	const groupId = router.state.matches.findLast((match) => match.params.groupId)?.params.groupId;
+	if (!groupId || checkingGroupAccess.has(groupId)) return;
+	// The group query is handled directly by useGroupAccess.
+	if (queryKey?.length === 2 && queryKey[0] === "groups" && queryKey[1] === groupId) return;
+	checkingGroupAccess.add(groupId);
+	void parseResponse(client.api.groups[":groupId"].$get({ param: { groupId } }))
+		.catch((accessError: unknown) => {
+			if (accessError instanceof Error) redirectIfSignedOut(accessError);
+			const currentGroup = router.state.matches.findLast((match) => match.params.groupId)?.params
+				.groupId;
+			if (
+				accessError instanceof DetailedError &&
+				accessError.statusCode === 404 &&
+				currentGroup === groupId
+			) {
+				void queryClient.invalidateQueries({ queryKey: ["groups"], exact: true });
+				void router.navigate("/groups", { replace: true });
+			}
+		})
+		.finally(() => checkingGroupAccess.delete(groupId));
+}
+
 const queryClient = new QueryClient({
-	queryCache: new QueryCache({ onError: redirectIfSignedOut }),
-	mutationCache: new MutationCache({ onError: redirectIfSignedOut }),
+	queryCache: new QueryCache({
+		onError: (error, query) => handleRequestError(error, query.queryKey)
+	}),
+	mutationCache: new MutationCache({ onError: (error) => handleRequestError(error) }),
 	defaultOptions: {
 		queries: {
 			// Retrying won't fix a 4xx (not found, signed out, ...)
