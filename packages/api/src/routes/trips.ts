@@ -3,7 +3,7 @@ import type { AppEnv } from "../index.ts";
 import { validateGroupAndTripParam, validateGroupParam } from "../middleware/validateParams.ts";
 import { db } from "../lib/db.ts";
 import { schema } from "@grocery-split/db";
-import { and, count, desc, eq, getColumns, sum } from "drizzle-orm";
+import { and, count, desc, eq, getColumns, sum, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { validator, type PopulatedTrip, type Trip } from "@grocery-split/validation";
 import { zValidator } from "../middleware/zValidator.ts";
@@ -31,6 +31,7 @@ const trips = new Hono<AppEnv<true>>()
 				...getColumns(schema.trip),
 				count: count(schema.item.id),
 				pricedCount: count(schema.item.price),
+				incompleteCount: sql<number>`count(case when ${schema.item.id} is not null and (${schema.item.price} is null or not exists (select 1 from ${schema.wantedItem} where ${schema.wantedItem.itemId} = ${schema.item.id})) then 1 end)`,
 				totalPrice: sum(schema.item.price).mapWith(Number)
 			})
 			.from(schema.trip)
@@ -50,6 +51,7 @@ const trips = new Hono<AppEnv<true>>()
 				...getColumns(schema.trip),
 				count: count(schema.item.id),
 				pricedCount: count(schema.item.price),
+				incompleteCount: sql<number>`count(case when ${schema.item.id} is not null and (${schema.item.price} is null or not exists (select 1 from ${schema.wantedItem} where ${schema.wantedItem.itemId} = ${schema.item.id})) then 1 end)`,
 				totalPrice: sum(schema.item.price).mapWith(Number)
 			})
 			.from(schema.trip)

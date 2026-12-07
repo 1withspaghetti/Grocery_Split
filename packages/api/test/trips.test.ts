@@ -92,6 +92,7 @@ describe("trips routes", () => {
 				createdAt: 946684800000,
 				count: 1,
 				pricedCount: 0,
+				incompleteCount: 1,
 				totalPrice: null
 			},
 			{
@@ -103,6 +104,7 @@ describe("trips routes", () => {
 				createdAt: 946684800000,
 				count: 2,
 				pricedCount: 2,
+				incompleteCount: 0,
 				totalPrice: 12.99
 			}
 		]);
@@ -122,9 +124,51 @@ describe("trips routes", () => {
 				createdAt: 946684800000,
 				count: 2,
 				pricedCount: 0,
+				incompleteCount: 2,
 				totalPrice: null
 			}
 		]);
+	});
+
+	it("counts items missing a price or shares once in both trip endpoints", async () => {
+		const headers = await authTestHelper.getAuthHeaders({ userId: "user000000000001" });
+		const base = "/api/groups/group00000000001";
+		const response = await api.post(`${base}/trips`, { name: "Incomplete items" }, { headers });
+		const trip = (await response.json()) as Trip;
+		const items = await Promise.all(
+			[null, 5, null, 10].map(async (price, index) => {
+				const itemResponse = await api.post(
+					`${base}/items`,
+					{ name: `Item ${index}`, quantity: null, notes: null, price, tripId: trip.id },
+					{ headers }
+				);
+				expect(itemResponse.status).toBe(201);
+				return (await itemResponse.json()) as { id: string };
+			})
+		);
+		for (const item of [items[2], items[3]]) {
+			const shareResponse = await api.put(
+				`${base}/items/${item.id}/shares`,
+				[
+					{ userId: "user000000000001", parts: 1 },
+					{ userId: "user000000000002", parts: 1 }
+				],
+				{ headers }
+			);
+			expect(shareResponse.status).toBe(200);
+		}
+		const detail = await api.get(`${base}/trips/${trip.id}`, { headers });
+		expect(await detail.json()).toMatchObject({
+			count: 4,
+			pricedCount: 2,
+			incompleteCount: 3,
+			totalPrice: 15
+		});
+		const list = await api.get(`${base}/trips`, { headers });
+		expect(await list.json()).toContainEqual(
+			expect.objectContaining({ id: trip.id, incompleteCount: 3, totalPrice: 15 })
+		);
+		await api.delete(`${base}/trips/${trip.id}`, { headers });
 	});
 
 	// GET /api/group/:id/trips/:id
@@ -163,6 +207,7 @@ describe("trips routes", () => {
 			createdAt: 946684800000,
 			count: 2,
 			pricedCount: 2,
+			incompleteCount: 0,
 			totalPrice: 12.99
 		});
 	});
@@ -180,6 +225,7 @@ describe("trips routes", () => {
 			createdAt: 946684800000,
 			count: 2,
 			pricedCount: 0,
+			incompleteCount: 2,
 			totalPrice: null
 		});
 	});
@@ -255,6 +301,7 @@ describe("trips routes", () => {
 			createdAt: createdTripAt,
 			count: 0,
 			pricedCount: 0,
+			incompleteCount: 0,
 			totalPrice: null
 		});
 	});
@@ -356,6 +403,7 @@ describe("trips routes", () => {
 			createdAt: createdTripAt,
 			count: 0,
 			pricedCount: 0,
+			incompleteCount: 0,
 			totalPrice: null
 		});
 	});

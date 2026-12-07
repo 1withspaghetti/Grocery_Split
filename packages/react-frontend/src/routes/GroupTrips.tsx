@@ -16,16 +16,19 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { validator, type PopulatedTrip, type Trip } from "@grocery-split/validation";
 
 function TripStatusBadge({
+	id,
 	children,
 	complete = false
 }: {
+	id: string;
 	children: ReactNode;
 	complete?: boolean;
 }) {
 	return (
 		<span
+			id={id}
 			className={cn(
-				"flex min-h-9 shrink-0 items-center justify-center rounded-md px-3 text-center text-xs font-semibold",
+				"flex h-10 w-40 shrink-0 items-center justify-center rounded-md px-2 text-center text-xs font-semibold whitespace-nowrap",
 				complete ? "bg-emerald-100 text-emerald-800" : "bg-orange-100 text-orange-800"
 			)}>
 			{children}
@@ -150,7 +153,7 @@ function TripCard({ groupId, trip }: { groupId: string; trip: PopulatedTrip }) {
 
 	return (
 		<>
-			<Card className="gap-4 rounded-2xl p-4 shadow-sm sm:p-5">
+			<Card className="gap-3 rounded-2xl p-3 shadow-sm sm:p-4">
 				<div className="flex min-w-0 items-center justify-between gap-3">
 					<TripNameEditor groupId={groupId} trip={trip} />
 					<Button
@@ -169,8 +172,9 @@ function TripCard({ groupId, trip }: { groupId: string; trip: PopulatedTrip }) {
 				<Link
 					to={`/groups/${groupId}/trips/${trip.id}`}
 					aria-label={`View ${trip.name}`}
-					className="flex min-w-0 items-center justify-between gap-2 rounded-lg border-t pt-3 focus-visible:outline-2 focus-visible:outline-ring">
-					<div className="flex min-w-0 flex-wrap items-center gap-x-2">
+					aria-describedby={`trip-status-${trip.id}`}
+					className="flex min-w-0 items-center justify-between gap-2 border-t pt-3 focus-visible:outline-2 focus-visible:outline-ring">
+					<div className="flex min-w-0 flex-col items-start">
 						{trip.count !== undefined && (
 							<>
 								<span className="font-heading text-xl font-bold tabular-nums">
@@ -182,15 +186,16 @@ function TripCard({ groupId, trip }: { groupId: string; trip: PopulatedTrip }) {
 							</>
 						)}
 					</div>
-					{trip.count > 0 && trip.count > trip.pricedCount ? (
-						<TripStatusBadge>
-							{trip.count - trip.pricedCount} missing{" "}
-							{trip.count - trip.pricedCount == 1 ? "price" : "prices"}
+					{trip.incompleteCount > 0 ? (
+						<TripStatusBadge id={`trip-status-${trip.id}`}>
+							{trip.incompleteCount > 9 ? "9+" : trip.incompleteCount} missing prices or shares
 						</TripStatusBadge>
 					) : trip.paidById == null ? (
-						<TripStatusBadge>Missing Payer</TripStatusBadge>
+						<TripStatusBadge id={`trip-status-${trip.id}`}>Missing payer</TripStatusBadge>
 					) : (
-						<TripStatusBadge complete>Prices Entered</TripStatusBadge>
+						<TripStatusBadge id={`trip-status-${trip.id}`} complete>
+							Prices and shares entered
+						</TripStatusBadge>
 					)}
 				</Link>
 			</Card>

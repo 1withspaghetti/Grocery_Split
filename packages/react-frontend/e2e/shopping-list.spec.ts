@@ -69,6 +69,7 @@ test.describe("group shopping list", () => {
 
 	test("shows quantity on the shopping list and price on a trip", async ({ page }) => {
 		await expect(page.getByRole("columnheader", { name: "Quantity" })).toBeVisible();
+		await expect(page.getByRole("columnheader", { name: "Shares" })).toBeVisible();
 		await expect(page.getByRole("columnheader", { name: "Price" })).toHaveCount(0);
 		await page.getByRole("link", { name: "Trips", exact: true }).click();
 		await page.getByRole("region", { name: "Group trips" }).getByRole("link").first().click();
@@ -538,6 +539,87 @@ test.describe("group shopping list", () => {
 		await expect(page.getByLabel("Name for Paper Towels")).toBeVisible();
 	});
 
+	test("keeps trip status badges consistent and within a phone viewport", async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 700 });
+		const groupResponse = await page.request.post(`${API_BASE}/api/groups`, {
+			data: { name: "Trip badge layout group" }
+		});
+		expect(groupResponse.ok()).toBeTruthy();
+		const group = await groupResponse.json();
+		const base = `${API_BASE}/api/groups/${group.id}`;
+		const completed = await page.request.post(`${base}/trips`, {
+			data: { name: "Complete trip", paidById: users.jake.id }
+		});
+		expect(completed.ok()).toBeTruthy();
+		const tripResponse = await page.request.post(`${base}/trips`, {
+			data: { name: "Many incomplete" }
+		});
+		expect(tripResponse.ok()).toBeTruthy();
+		const trip = await tripResponse.json();
+		for (let index = 0; index < 9; index++) {
+			const response = await page.request.post(`${base}/items`, {
+				data: {
+					name: `Incomplete ${index}`,
+					tripId: trip.id,
+					quantity: null,
+					price: null,
+					notes: null
+				}
+			});
+			expect(response.ok()).toBeTruthy();
+		}
+		await page.goto(`/groups/${group.id}/trips`);
+		await expect(page.getByRole("link", { name: "View Many incomplete" })).toContainText(
+			"9 missing prices or shares"
+		);
+		const tenth = await page.request.post(`${base}/items`, {
+			data: { name: "Incomplete 9", tripId: trip.id, quantity: null, price: null, notes: null }
+		});
+		expect(tenth.ok()).toBeTruthy();
+		await page.reload();
+		await expect(page.getByRole("link", { name: "View Many incomplete" })).toContainText(
+			"9+ missing prices or shares"
+		);
+		await expect(
+			page.getByRole("link", { name: "View Many incomplete" })
+		).toHaveAccessibleDescription("9+ missing prices or shares");
+		await expect(
+			page.getByRole("link", { name: "View Complete trip" })
+		).toHaveAccessibleDescription("Prices and shares entered");
+		await page.getByRole("button", { name: "Create a trip" }).click();
+		await page.getByRole("textbox", { name: "Trip name", exact: true }).fill("Phone layout trip");
+		await page.getByRole("button", { name: "Add", exact: true }).click();
+		const statuses = page.getByRole("region", { name: "Group trips" }).locator("a > span");
+		await expect(
+			page.getByRole("link", { name: "View Phone layout trip" })
+		).toHaveAccessibleDescription("Missing payer");
+		await expect(statuses).toHaveCount(3);
+		const boxes = await statuses.evaluateAll((elements) =>
+			elements.map((element) => {
+				const rect = element.getBoundingClientRect();
+				return {
+					width: rect.width,
+					height: rect.height,
+					left: rect.left,
+					right: rect.right,
+					scrollWidth: element.scrollWidth,
+					clientWidth: element.clientWidth
+				};
+			})
+		);
+		for (const box of boxes) {
+			expect(box.width).toBe(boxes[0].width);
+			expect(box.height).toBe(boxes[0].height);
+			expect(box.left).toBeGreaterThanOrEqual(0);
+			expect(box.right).toBeLessThanOrEqual(320);
+			expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+		}
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+			320
+		);
+		expect((await page.request.delete(base)).ok()).toBeTruthy();
+	});
+
 	test("allows table view on an empty trip", async ({ page }) => {
 		await page.getByRole("link", { name: "Trips", exact: true }).click();
 		await page.getByRole("button", { name: "Create a trip" }).click();
@@ -559,7 +641,7 @@ test.describe("group shopping list", () => {
 		await expect(page.getByRole("heading", { name: "Who owes who" })).toBeVisible();
 		await page.getByRole("link", { name: "Trips", exact: true }).click();
 		await expect(page.getByRole("link", { name: /Empty Test Trip/ })).toContainText(
-			"Prices Entered"
+			"1 missing prices or shares"
 		);
 		await page.getByRole("link", { name: /Empty Test Trip/ }).click();
 		await page.getByRole("button", { name: "Table view" }).click();
@@ -572,7 +654,7 @@ test.describe("group shopping list", () => {
 		await sharesSaved;
 		await page.getByRole("link", { name: "Trips", exact: true }).click();
 		await expect(page.getByRole("link", { name: /Empty Test Trip/ })).toContainText(
-			"Prices Entered"
+			"Prices and shares entered"
 		);
 	});
 

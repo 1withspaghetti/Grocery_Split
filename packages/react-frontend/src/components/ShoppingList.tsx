@@ -42,7 +42,7 @@ function ShoppingList({
 				<TableRow className="text-sm">
 					<TableHead className="w-[42%] sm:w-3/5">Name</TableHead>
 					<TableHead className="w-1/5">{displayField === "price" ? "Price" : "Quantity"}</TableHead>
-					<TableHead className="w-[38%] sm:w-1/5">Members</TableHead>
+					<TableHead className="w-[38%] sm:w-1/5">Shares</TableHead>
 				</TableRow>
 			</TableHeader>
 			<TableBody>
