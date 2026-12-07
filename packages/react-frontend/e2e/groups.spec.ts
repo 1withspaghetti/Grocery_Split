@@ -11,6 +11,15 @@ test.describe("my groups", () => {
 		await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
 	});
 
+	test("shows the Grocery Split logo on the sign in page", async ({ page }) => {
+		await page.goto("/");
+
+		const logo = page.getByRole("img", { name: "Grocery Split logo" });
+		await expect(logo).toBeVisible();
+		// The image actually loaded (not a broken image icon)
+		expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+	});
+
 	test("sends a signed out invite recipient to sign in and preserves the code", async ({
 		page,
 		signInAs
