@@ -79,6 +79,39 @@ test.describe("group shopping list", () => {
 		await expect(page.getByRole("textbox", { name: "Quantity", exact: true })).toBeVisible();
 	});
 
+	test("formats item prices on blur and after saving", async ({ page }) => {
+		await page.getByRole("button", { name: "Add an item" }).click();
+		await page.getByRole("textbox", { name: "Name", exact: true }).fill("Formatting test");
+		const price = page.getByRole("textbox", { name: "Price", exact: true });
+		await price.fill("5.2");
+		await price.blur();
+		await expect(price).toHaveValue("5.20");
+		await price.fill("1.005");
+		await price.blur();
+		await expect(price).toHaveValue("1.01");
+		await price.fill("invalid");
+		await page.getByRole("button", { name: "Add", exact: true }).click();
+		await expect(page.getByRole("alert")).toBeVisible();
+		await price.fill("5.005");
+		await price.press("Enter");
+		await expect(page.getByRole("button", { name: "Edit Formatting test" })).toBeVisible();
+		await page.getByRole("button", { name: "Table view" }).click();
+		const tablePrice = page.getByLabel("Price for Formatting test");
+		await expect(tablePrice).toHaveValue("5.01");
+		await tablePrice.fill("0.495");
+		await tablePrice.blur();
+		await expect(tablePrice).toHaveValue("0.50");
+		await expect
+			.poll(async () => {
+				const response = await page.request.get(`${API_BASE}/api/groups/${apartment4B.id}/items`);
+				const items = await response.json();
+				return items.find((item: { name: string }) => item.name === "Formatting test")?.price;
+			})
+			.toBe(0.5);
+		await page.reload();
+		await expect(page.getByLabel("Price for Formatting test")).toHaveValue("0.50");
+	});
+
 	test("uses matching list columns and dashes for empty values on the main list and trips", async ({
 		page
 	}) => {

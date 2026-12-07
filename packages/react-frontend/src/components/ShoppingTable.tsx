@@ -12,6 +12,7 @@ import {
 	TableRow
 } from "@/components/ui/table";
 import { client } from "@/lib/client";
+import { formatPriceInput } from "@/lib/utils";
 import { errorMessage, membersQuery, tripsQuery } from "@/lib/queries";
 import { useEditorGuard } from "@/hooks/useEditorGuard";
 import AutosaveItemRow from "@/components/AutosaveItemRow";
@@ -80,7 +81,7 @@ export default function ShoppingTable({
 				name: draft.name.trim(),
 				quantity: draft.quantity.trim() || null,
 				notes: draft.notes.trim() || null,
-				price: draft.price.trim() ? Number(draft.price) : null,
+				price: draft.price.trim() ? Number(formatPriceInput(draft.price)) : null,
 				tripId: draft.tripId || null
 			});
 			const shares = validator.itemShares.parse(
@@ -136,7 +137,7 @@ export default function ShoppingTable({
 				name: draft.name.trim(),
 				quantity: draft.quantity.trim() || null,
 				notes: draft.notes.trim() || null,
-				price: draft.price.trim() ? Number(draft.price) : null,
+				price: draft.price.trim() ? Number(formatPriceInput(draft.price)) : null,
 				tripId: draft.tripId || null
 			}).success
 		) {
@@ -176,6 +177,9 @@ export default function ShoppingTable({
 						trips={trips.data ?? []}
 						disabled={save.isPending}
 						onChange={(field, value) => update({ [field]: value })}
+						onBlur={(field, value) => {
+							if (field === "price") update({ price: formatPriceInput(value) });
+						}}
 					/>
 					<ItemSharesCell
 						label="New item"

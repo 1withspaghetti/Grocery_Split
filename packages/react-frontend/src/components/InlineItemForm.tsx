@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { client } from "@/lib/client";
+import { formatPriceInput } from "@/lib/utils";
 import { errorMessage, membersQuery, tripsQuery } from "@/lib/queries";
 import { useEditorGuard } from "@/hooks/useEditorGuard";
 
@@ -38,7 +39,9 @@ function InlineItemForm({
 	const [initialItem] = useState(item);
 	const [name, setName] = useState(item?.name ?? "");
 	const [quantity, setQuantity] = useState(item?.quantity ?? "");
-	const [price, setPrice] = useState(item?.price?.toString() ?? "");
+	const initialPrice =
+		initialItem?.price == null ? "" : formatPriceInput(initialItem.price.toString());
+	const [price, setPrice] = useState(initialPrice);
 	const [notes, setNotes] = useState(item?.notes ?? "");
 	const [selectedTripId, setSelectedTripId] = useState(item?.tripId ?? tripId ?? "");
 	const [error, setError] = useState("");
@@ -74,7 +77,7 @@ function InlineItemForm({
 			name: name.trim(),
 			quantity: quantity.trim() || null,
 			notes: notes.trim() || null,
-			price: price.trim() ? Number(price) : null,
+			price: price.trim() ? Number(formatPriceInput(price)) : null,
 			tripId: selectedTripId || null
 		};
 	}
@@ -144,7 +147,7 @@ function InlineItemForm({
 	const dirty =
 		name !== (initialItem?.name ?? "") ||
 		quantity !== (initialItem?.quantity ?? "") ||
-		price !== (initialItem?.price?.toString() ?? "") ||
+		price !== initialPrice ||
 		notes !== (initialItem?.notes ?? "") ||
 		selectedTripId !== (initialItem?.tripId ?? tripId ?? "") ||
 		JSON.stringify(currentShares) !== JSON.stringify(initialShares);
@@ -218,6 +221,7 @@ function InlineItemForm({
 								disabled={save.isPending}
 								value={price}
 								onChange={(event) => setPrice(event.target.value)}
+								onBlur={(event) => setPrice(formatPriceInput(event.target.value))}
 								inputMode="decimal"
 								className="h-11 rounded-xl"
 							/>

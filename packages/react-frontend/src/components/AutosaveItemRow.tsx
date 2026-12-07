@@ -12,6 +12,7 @@ import {
 	type ItemValues
 } from "@/components/ItemTableCells";
 import { client } from "@/lib/client";
+import { formatPriceInput } from "@/lib/utils";
 
 // Serialize saves for each field so an older request cannot finish after a newer one.
 const pending = new Map<string, Promise<void>>();
@@ -29,7 +30,7 @@ function valuesFor(item: PopulatedItem): ItemValues {
 	return {
 		name: item.name,
 		quantity: item.quantity ?? "",
-		price: item.price?.toString() ?? "",
+		price: item.price == null ? "" : formatPriceInput(item.price.toString()),
 		notes: item.notes ?? "",
 		tripId: item.tripId ?? ""
 	};
@@ -86,6 +87,10 @@ export default function AutosaveItemRow({
 
 	function saveField(field: ItemField, raw: string) {
 		editing.current.delete(field);
+		if (field === "price") {
+			raw = formatPriceInput(raw);
+			setValues((current) => ({ ...current, price: raw }));
+		}
 		if (!dirty.current.has(field)) return;
 		const value =
 			field === "name"
