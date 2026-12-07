@@ -185,6 +185,49 @@ test.describe("group shopping list", () => {
 		await expect(list.getByRole("button", { name: "Edit Oat Milk" })).toBeVisible();
 	});
 
+	test("shows up to 5 members before the +N count in list and table views", async ({ page }) => {
+		// Only 3 people are seeded, so the API response is given 4 more people who left the group (shown as "?")
+		await page.route(
+			(url) => url.pathname.endsWith("/items"),
+			async (route) => {
+				if (route.request().method() !== "GET") return route.continue();
+				const response = await route.fetch();
+				const items = await response.json();
+				for (const item of items) {
+					if (item.name !== "Orange Chicken") continue;
+					for (let i = 1; item.wantedBy.length < 7; i++) {
+						const user = { id: `formeruser00000${i}`, name: `Former ${i}`, image: null };
+						item.wantedBy.push({ itemId: item.id, userId: user.id, parts: 1, user });
+					}
+				}
+				await route.fulfill({ response, json: items });
+			}
+		);
+		await page.reload();
+
+		const sharing = page
+			.getByRole("button", { name: "Edit Orange Chicken" })
+			.getByLabel("Sharing this item");
+		await expect(sharing.locator("[data-slot=avatar]")).toHaveCount(5);
+		await expect(sharing).toContainText("+2");
+		// Nothing is cut off, even on a small phone
+		await page.setViewportSize({ width: 360, height: 800 });
+		expect(
+			await sharing.evaluate(
+				(group) => group.parentElement!.scrollWidth - group.parentElement!.clientWidth
+			)
+		).toBe(0);
+
+		await page.setViewportSize({ width: 1280, height: 720 });
+		await page.getByRole("button", { name: "Table view" }).click();
+		const shares = page.getByRole("button", { name: "Edit shares for Orange Chicken" });
+		await expect(shares.locator("[data-slot=avatar]")).toHaveCount(5);
+		await expect(shares).toContainText("+2");
+		// The table scrolls sideways on phones, so its narrowest shares column still fits everyone
+		await page.setViewportSize({ width: 360, height: 800 });
+		expect(await shares.evaluate((button) => button.scrollWidth - button.clientWidth)).toBe(0);
+	});
+
 	test("preserves a concurrent table edit when saving another field in list view", async ({
 		page,
 		context
