@@ -36,10 +36,10 @@ describe("item validation", () => {
 describe("payment validation", () => {
 	it("accepts cents and rejects fractional cents on creation and update", () => {
 		const payment = { fromId: "user000000000001", toId: "user000000000002", note: null };
-		for (const amount of [0, 0.01, 0.29, 99998.99]) {
+		for (const amount of [0, 0.01, 0.29, 99998.99, 99999]) {
 			expect(validator.transaction.safeParse({ ...payment, amount }).success).toBe(true);
 		}
-		for (const amount of [1.005, 0.001, 99998.999]) {
+		for (const amount of [1.005, 0.001, 99998.999, 99999.01, 100000]) {
 			expect(validator.transaction.safeParse({ ...payment, amount }).success).toBe(false);
 			expect(validator.transaction.partial().safeParse({ amount }).success).toBe(false);
 		}

@@ -5,11 +5,10 @@ import { Pencil } from "lucide-react";
 import EditPaymentForm from "@/components/EditPaymentForm";
 import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
 import type { Transaction, User } from "@grocery-split/validation";
-import BalancePerson from "@/components/BalancePerson";
+import BalanceRow from "@/components/BalanceRow";
 import { Button } from "@/components/ui/button";
 import { client } from "@/lib/client";
 import { errorMessage, transactionsQuery } from "@/lib/queries";
-import { formatPrice } from "@/lib/utils";
 
 // How many payments show before "Show all", so big groups don't get an endless list
 const PREVIEW_COUNT = 10;
@@ -18,11 +17,10 @@ interface PaymentHistoryProps {
 	groupId: string;
 	transactions: Transaction[];
 	memberById: Map<string, User>;
-	currentUserId?: string;
 }
 
 // Every payment logged in the group, newest first
-function PaymentHistory({ groupId, transactions, memberById, currentUserId }: PaymentHistoryProps) {
+function PaymentHistory({ groupId, transactions, memberById }: PaymentHistoryProps) {
 	const queryClient = useQueryClient();
 	const [showAll, setShowAll] = useState(false);
 	// The payment asking "Delete this payment?"
@@ -62,47 +60,35 @@ function PaymentHistory({ groupId, transactions, memberById, currentUserId }: Pa
 					const to = memberById.get(transaction.toId);
 					const fromName = from?.name ?? "Former member";
 					const toName = to?.name ?? "Former member";
-					const canEdit = currentUserId !== undefined && currentUserId === transaction.fromId;
 					return (
 						<li key={transaction.id} className="px-4 py-4 sm:px-5">
-							<div className="@container flex items-center gap-2">
-								<div className="flex min-w-0 flex-1 items-center gap-[clamp(0.5rem,3cqw,1.5rem)]">
-									<BalancePerson user={from} />
-									<span className="shrink-0 text-sm text-muted-foreground">paid</span>
-									<BalancePerson user={to} />
-								</div>
-								<p
-									className="shrink-0 text-right font-heading text-base font-bold tabular-nums"
-									title={`${new Date(transaction.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`}>
-									{formatPrice(transaction.amount)}
-									<span className="sr-only">
-										,{" "}
-										{new Date(transaction.createdAt).toLocaleDateString("en-US", {
-											month: "short",
-											day: "numeric",
-											year: "numeric"
-										})}
-									</span>
-								</p>
-								<div className="ml-2 size-8 shrink-0">
-									{canEdit && (
-										<Button
-											type="button"
-											variant="outline"
-											size="icon-sm"
-											onClick={() => {
-												setConfirming(null);
-												setEditing(editing === transaction.id ? null : transaction.id);
-											}}
-											aria-label={`Edit payment from ${fromName} to ${toName}`}
-											aria-expanded={editing === transaction.id}
-											title="Edit payment"
-											className="shrink-0 rounded-full text-muted-foreground">
-											<Pencil aria-hidden="true" className="size-4" />
-										</Button>
-									)}
-								</div>
-							</div>
+							<BalanceRow
+								from={from}
+								to={to}
+								verb="paid"
+								amount={transaction.amount}
+								date={new Date(transaction.createdAt).toLocaleDateString("en-US", {
+									month: "short",
+									day: "numeric",
+									year: "numeric"
+								})}
+								action={
+									<Button
+										type="button"
+										variant="outline"
+										size="icon-sm"
+										onClick={() => {
+											setConfirming(null);
+											setEditing(editing === transaction.id ? null : transaction.id);
+										}}
+										aria-label={`Edit payment from ${fromName} to ${toName}`}
+										aria-expanded={editing === transaction.id}
+										title="Edit payment"
+										className="shrink-0 rounded-full text-muted-foreground">
+										<Pencil aria-hidden="true" className="size-4" />
+									</Button>
+								}
+							/>
 							{transaction.note && (
 								<p className="mt-2 text-sm break-words text-muted-foreground">{transaction.note}</p>
 							)}

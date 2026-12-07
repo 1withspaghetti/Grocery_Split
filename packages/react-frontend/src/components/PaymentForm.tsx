@@ -1,8 +1,7 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { validator } from "@grocery-split/validation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatPrice } from "@/lib/utils";
 
 export type PaymentFields = { amount: number; note: string | null };
 
@@ -11,7 +10,7 @@ interface PaymentFormProps {
 	submitLabel: string;
 	initialAmount: number;
 	initialNote?: string | null;
-	maximum?: { amount: number; recipientName: string };
+	children?: ReactNode;
 	balanceWarning?: string;
 	pending: boolean;
 	saveError: string | null;
@@ -25,7 +24,7 @@ export default function PaymentForm({
 	submitLabel,
 	initialAmount,
 	initialNote,
-	maximum,
+	children,
 	balanceWarning,
 	pending,
 	saveError,
@@ -49,11 +48,9 @@ export default function PaymentForm({
 			cents <= 0 ||
 			!validator.transaction.partial().safeParse(fields).success
 		) {
-			setError("Enter a valid amount greater than $0.00 with at most two decimal places.");
-			return;
-		}
-		if (maximum && cents > Math.round(maximum.amount * 100)) {
-			setError(`You only owe ${maximum.recipientName} ${formatPrice(maximum.amount)}.`);
+			setError(
+				"Enter an amount greater than $0.00 and no more than $99,999.00, with at most two decimal places."
+			);
 			return;
 		}
 		setError("");
@@ -63,6 +60,7 @@ export default function PaymentForm({
 	return (
 		<form onSubmit={submit} aria-label={label} className="flex flex-col gap-3 border-t pt-3">
 			{balanceWarning && <p className="text-sm text-muted-foreground">{balanceWarning}</p>}
+			{children}
 			<div className="flex flex-col gap-1.5">
 				<label htmlFor={amountId} className="text-sm font-semibold">
 					Amount paid

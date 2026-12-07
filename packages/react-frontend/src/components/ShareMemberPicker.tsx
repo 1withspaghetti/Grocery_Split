@@ -1,5 +1,5 @@
 import type { User } from "@grocery-split/validation";
-import { UserAvatar } from "@/components/ui/avatar";
+import MemberAvatarTile from "@/components/MemberAvatarTile";
 import { authClient } from "@/lib/client";
 
 function ShareMemberPicker({ members, onAdd }: { members: User[]; onAdd: (id: string) => void }) {
@@ -21,8 +21,7 @@ function ShareMemberPicker({ members, onAdd }: { members: User[]; onAdd: (id: st
 					title={member.name}
 					className="flex w-16 shrink-0 flex-col items-center gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 					onClick={() => onAdd(member.id)}>
-					<UserAvatar user={member} size="lg" />
-					<span className="w-full truncate text-center text-xs">{member.name}</span>
+					<MemberAvatarTile user={member} name={member.name} />
 				</button>
 			))}
 			{!members.length && <p className="text-xs text-muted-foreground">All members are sharing.</p>}

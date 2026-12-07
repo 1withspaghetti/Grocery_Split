@@ -1,20 +1,20 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
-import { HandCoins, Wallet } from "lucide-react";
+import { HandCoins, Plus, Wallet } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { FormerMemberAvatar, UserAvatar } from "@/components/ui/avatar";
-import BalancePerson from "@/components/BalancePerson";
+import BalanceRow from "@/components/BalanceRow";
 import LogPaymentForm from "@/components/LogPaymentForm";
+import GeneralPaymentForm from "@/components/GeneralPaymentForm";
 import PaymentHistory from "@/components/PaymentHistory";
 import { Button } from "@/components/ui/button";
-import { authClient } from "@/lib/client";
 import { balancesQuery, errorMessage, membersQuery, transactionsQuery } from "@/lib/queries";
 import { cn, formatPrice } from "@/lib/utils";
 
 function GroupBalances() {
 	const { groupId = "" } = useParams();
-	const { data: session } = authClient.useSession();
+	const [addingPayment, setAddingPayment] = useState(false);
 	// The debt ("fromId-toId") whose payment form is open
 	const [paying, setPaying] = useState<string | null>(null);
 	const balances = useQuery(balancesQuery(groupId));
@@ -47,79 +47,37 @@ function GroupBalances() {
 	const memberById = new Map(members.data?.map((member) => [member.id, member]));
 	// People who left or were removed but still owe or are owed money, so the totals still add up
 	const formerIds = [...totals.keys()].filter((id) => !memberById.has(id) && totals.get(id) !== 0);
+	const formerPaymentIds = new Set([
+		...formerIds,
+		...(transactions.data ?? [])
+			.flatMap(({ fromId, toId }) => [fromId, toId])
+			.filter((id) => !memberById.has(id))
+	]);
+	const people = [
+		...(members.data ?? []).map((user) => ({ id: user.id, name: user.name, user })),
+		...[...formerPaymentIds].map((id) => ({ id, name: `Former member (${id})` }))
+	];
 
 	return (
 		<section aria-label="Group balances" className="flex flex-col gap-4">
 			<Card className="gap-0 rounded-2xl py-0 shadow-sm">
-				<div className="space-y-2 px-4 py-4 sm:px-5">
-					<h2 className="font-heading text-lg font-semibold">Who owes who</h2>
-					<p className="text-sm text-muted-foreground">
-						Balances update when paid trips or payments change. If someone has paid too much, the
-						difference is owed back to them.
-					</p>
-				</div>
-				{debts.length === 0 ? (
-					<div className="flex flex-col items-center gap-2 border-t px-4 py-8 text-center">
-						<Wallet aria-hidden="true" className="size-8 text-primary" />
-						<p className="font-heading font-semibold">Everyone is settled up</p>
-						<p className="text-sm text-muted-foreground">
-							Balances come from priced items on trips that someone paid for.
-						</p>
+				<button
+					type="button"
+					className="flex w-full items-center gap-2 px-4 py-4 text-left font-heading text-base font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:px-5"
+					onClick={() => setAddingPayment(!addingPayment)}
+					aria-expanded={addingPayment}>
+					<Plus aria-hidden="true" className="size-4" /> Add a payment
+				</button>
+				{addingPayment && (
+					<div className="px-4 pb-4 sm:px-5">
+						<GeneralPaymentForm
+							groupId={groupId}
+							people={people}
+							onDone={() => setAddingPayment(false)}
+						/>
 					</div>
-				) : (
-					<ul aria-label="Who owes who" className="divide-y border-t">
-						{debts.map((debt) => {
-							const from = memberById.get(debt.fromId);
-							const to = memberById.get(debt.toId);
-							const key = `${debt.fromId}-${debt.toId}`;
-							// Only the person who owes can log that they paid
-							const canPay = debt.fromId === session?.user.id;
-							return (
-								<li key={key} className="flex flex-col px-4 py-4 sm:px-5">
-									<div className="@container flex items-center gap-2">
-										<div className="flex min-w-0 flex-1 items-center gap-[clamp(0.5rem,3cqw,1.5rem)]">
-											<BalancePerson user={from} />
-											<span className="shrink-0 text-sm text-muted-foreground">owes</span>
-											<BalancePerson user={to} />
-										</div>
-										<p className="shrink-0 text-right font-heading text-base font-bold tabular-nums">
-											{formatPrice(debt.amount)}
-										</p>
-										<div className="ml-2 size-8 shrink-0">
-											{canPay && (
-												<Button
-													type="button"
-													variant="outline"
-													size="icon-sm"
-													onClick={() => setPaying(paying === key ? null : key)}
-													aria-label={`Mark as paid to ${to?.name ?? "Former member"}`}
-													aria-expanded={paying === key}
-													title="Mark as paid"
-													className="shrink-0 rounded-full text-muted-foreground">
-													<HandCoins aria-hidden="true" className="size-4" />
-												</Button>
-											)}
-										</div>
-									</div>
-									{canPay && paying === key && (
-										<div className="mt-3">
-											<LogPaymentForm
-												groupId={groupId}
-												fromId={debt.fromId}
-												toId={debt.toId}
-												toName={to?.name ?? "Former member"}
-												owed={debt.amount}
-												onDone={() => setPaying(null)}
-											/>
-										</div>
-									)}
-								</li>
-							);
-						})}
-					</ul>
 				)}
 			</Card>
-
 			<Card className="gap-0 rounded-2xl py-0 shadow-sm">
 				<h2 className="border-b px-4 py-4 font-heading text-lg font-semibold sm:px-5">Totals</h2>
 				<ul aria-label="Totals" className="divide-y">
@@ -152,6 +110,64 @@ function GroupBalances() {
 			</Card>
 
 			<Card className="gap-0 rounded-2xl py-0 shadow-sm">
+				<div className="space-y-2 px-4 py-4 sm:px-5">
+					<h2 className="font-heading text-lg font-semibold">Who owes who</h2>
+				</div>
+				{debts.length === 0 ? (
+					<div className="flex flex-col items-center gap-2 border-t px-4 py-8 text-center">
+						<Wallet aria-hidden="true" className="size-8 text-primary" />
+						<p className="font-heading font-semibold">Everyone is settled up</p>
+						<p className="text-sm text-muted-foreground">
+							Balances come from priced items on trips that someone paid for.
+						</p>
+					</div>
+				) : (
+					<ul aria-label="Who owes who" className="divide-y border-t">
+						{debts.map((debt) => {
+							const from = memberById.get(debt.fromId);
+							const to = memberById.get(debt.toId);
+							const key = `${debt.fromId}-${debt.toId}`;
+							return (
+								<li key={key} className="flex flex-col px-4 py-4 sm:px-5">
+									<BalanceRow
+										from={from}
+										to={to}
+										verb="owes"
+										amount={debt.amount}
+										action={
+											<Button
+												type="button"
+												variant="outline"
+												size="icon-sm"
+												onClick={() => setPaying(paying === key ? null : key)}
+												aria-label={`Mark as paid to ${to?.name ?? "Former member"}`}
+												aria-expanded={paying === key}
+												title="Mark as paid"
+												className="shrink-0 rounded-full text-muted-foreground">
+												<HandCoins aria-hidden="true" className="size-4" />
+											</Button>
+										}
+									/>
+									{paying === key && (
+										<div className="mt-3">
+											<LogPaymentForm
+												groupId={groupId}
+												fromId={debt.fromId}
+												toId={debt.toId}
+												toName={to?.name ?? "Former member"}
+												owed={debt.amount}
+												onDone={() => setPaying(null)}
+											/>
+										</div>
+									)}
+								</li>
+							);
+						})}
+					</ul>
+				)}
+			</Card>
+
+			<Card className="gap-0 rounded-2xl py-0 shadow-sm">
 				<h2 className="border-b px-4 py-4 font-heading text-lg font-semibold sm:px-5">
 					Payment history
 				</h2>
@@ -159,7 +175,6 @@ function GroupBalances() {
 					groupId={groupId}
 					transactions={transactions.data ?? []}
 					memberById={memberById}
-					currentUserId={session?.user.id}
 				/>
 			</Card>
 		</section>

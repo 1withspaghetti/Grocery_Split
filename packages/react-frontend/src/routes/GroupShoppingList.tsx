@@ -77,10 +77,6 @@ function GroupShoppingList() {
 		<section
 			aria-label={tripId ? "Trip items" : "Group shopping list"}
 			className="flex flex-1 flex-col gap-4">
-			<p className="text-sm text-muted-foreground">
-				Changing who paid or an item's price, shares, or trip can recalculate balances even after
-				payments have been recorded; table edits save automatically.
-			</p>
 			{items.isSuccess && (
 				<div className="flex items-center justify-between gap-2">
 					<div

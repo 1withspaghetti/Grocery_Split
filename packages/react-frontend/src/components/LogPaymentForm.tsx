@@ -33,7 +33,6 @@ function LogPaymentForm({ groupId, fromId, toId, toName, owed, onDone }: LogPaym
 			label={`Log a payment to ${toName}`}
 			submitLabel="Log payment"
 			initialAmount={owed}
-			maximum={{ amount: owed, recipientName: toName }}
 			pending={save.isPending}
 			saveError={save.error ? errorMessage(save.error) : null}
 			onSubmit={(fields) => save.mutate(fields)}
