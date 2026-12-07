@@ -15,6 +15,7 @@ import GroupTabs from "./components/GroupTabs";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DetailedError, parseResponse } from "hono/client";
 import { client } from "@/lib/client";
+import { queryKeys } from "@/lib/queryKeys";
 
 // https://reactrouter.com/start/data/routing
 const router = createBrowserRouter([
@@ -116,7 +117,9 @@ function handleRequestError(error: Error, queryKey?: readonly unknown[]) {
 	const groupId = router.state.matches.findLast((match) => match.params.groupId)?.params.groupId;
 	if (!groupId || checkingGroupAccess.has(groupId)) return;
 	// The group query is handled directly by useGroupAccess.
-	if (queryKey?.length === 2 && queryKey[0] === "groups" && queryKey[1] === groupId) return;
+	const groupKey = queryKeys.group(groupId);
+	if (queryKey?.length === groupKey.length && groupKey.every((part, i) => queryKey[i] === part))
+		return;
 	checkingGroupAccess.add(groupId);
 	void parseResponse(client.api.groups[":groupId"].$get({ param: { groupId } }))
 		.catch((accessError: unknown) => {
@@ -128,7 +131,7 @@ function handleRequestError(error: Error, queryKey?: readonly unknown[]) {
 				accessError.statusCode === 404 &&
 				currentGroup === groupId
 			) {
-				void queryClient.invalidateQueries({ queryKey: ["groups"], exact: true });
+				void queryClient.invalidateQueries({ queryKey: queryKeys.groups(), exact: true });
 				void router.navigate("/groups", { replace: true });
 			}
 		})

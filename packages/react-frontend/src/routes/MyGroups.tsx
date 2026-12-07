@@ -62,7 +62,7 @@ function MyGroups() {
 	const create = useMutation({
 		mutationFn: (name: string) => parseResponse(client.api.groups.$post({ json: { name } })),
 		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey });
+			void queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey, exact: true });
 			setAdding(false);
 		}
 	});

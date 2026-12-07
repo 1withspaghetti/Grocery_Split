@@ -11,6 +11,7 @@ import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
 import { authClient, client } from "@/lib/client";
 import { errorMessage, groupQuery, groupsQuery, membersQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { queryKeys } from "@/lib/queryKeys";
 
 interface GroupSettingsFormProps {
 	group: Group;
@@ -41,7 +42,7 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 	});
 
 	const invites = useQuery({
-		queryKey: ["groups", group.id, "invites"],
+		queryKey: queryKeys.invites(group.id),
 		queryFn: () => parseResponse(client.api.groups[":groupId"].invites.$get({ param }))
 	});
 	const invite = invites.data?.find((item) => item.createdById === session?.user.id);
@@ -49,7 +50,7 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 		if (!invite) return;
 		const timer = window.setTimeout(
 			() => {
-				void queryClient.invalidateQueries({ queryKey: ["groups", group.id, "invites"] });
+				void queryClient.invalidateQueries({ queryKey: queryKeys.invites(group.id) });
 			},
 			Math.max(1000, invite.expires - Date.now())
 		);
@@ -58,12 +59,11 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 	const generateInvite = useMutation({
 		mutationFn: () => parseResponse(client.api.groups[":groupId"].invites.$post({ param })),
 		onSuccess: (created) => {
-			queryClient.setQueryData<Invite[]>(["groups", group.id, "invites"], (current) => [
+			queryClient.setQueryData<Invite[]>(queryKeys.invites(group.id), (current) => [
 				...(current ?? []).filter((item) => item.createdById !== created.createdById),
 				created
 			]);
 			setCopyStatus("");
-			void queryClient.invalidateQueries({ queryKey: ["groups"] });
 		}
 	});
 
@@ -72,8 +72,9 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 			parseResponse(client.api.groups[":groupId"].$patch({ param, json: { name } })),
 		onSuccess: () => {
 			setNameStatus("Group name saved.");
-			// The name also shows in the groups list, so refresh from the top
-			void queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey });
+			// Update the group header and the groups list.
+			void queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey, exact: true });
+			void queryClient.invalidateQueries({ queryKey: groupQuery(group.id).queryKey, exact: true });
 		},
 		onError: (error) => setNameError(errorMessage(error))
 	});
@@ -83,7 +84,7 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 			parseResponse(client.api.groups[":groupId"].owner.$patch({ param, json: { ownerId } })),
 		onSuccess: () => {
 			setOwnerStatus("Ownership transferred.");
-			void queryClient.invalidateQueries({ queryKey: groupQuery(group.id).queryKey });
+			void queryClient.invalidateQueries({ queryKey: groupQuery(group.id).queryKey, exact: true });
 		},
 		onError: (error) => setOwnerStatus(errorMessage(error))
 	});
@@ -91,7 +92,7 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 	const remove = useMutation({
 		mutationFn: () => parseResponse(client.api.groups[":groupId"].$delete({ param })),
 		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey });
+			void queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey, exact: true });
 			void navigate("/groups", { replace: true });
 		}
 	});
@@ -104,7 +105,7 @@ function GroupSettingsForm({ group, members }: GroupSettingsFormProps) {
 			),
 		onSuccess: (_, userId) => {
 			if (userId === session?.user.id) {
-				void queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey });
+				void queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey, exact: true });
 				void navigate("/groups", { replace: true });
 				return;
 			}

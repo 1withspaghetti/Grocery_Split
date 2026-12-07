@@ -27,7 +27,7 @@ function JoinGroupForm({
 		mutationFn: (code: string) =>
 			parseResponse(client.api.invites[":code"].$post({ param: { code } })),
 		onSuccess: (group) => {
-			void queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey });
+			void queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey, exact: true });
 			onNavigate();
 			void navigate(`/groups/${group.id}/list`);
 		},

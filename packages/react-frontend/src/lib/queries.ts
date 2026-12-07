@@ -1,38 +1,38 @@
 import { queryOptions } from "@tanstack/react-query";
 import { DetailedError, parseResponse } from "hono/client";
 import { client } from "@/lib/client";
+import { queryKeys } from "@/lib/queryKeys";
 import { validator, type ItemSort } from "@grocery-split/validation";
 
 const groups = client.api.groups;
 const group = groups[":groupId"];
 
-// Keys are nested under the group, so invalidating ["groups", groupId] refreshes everything in it
 export const groupsQuery = queryOptions({
-	queryKey: ["groups"],
+	queryKey: queryKeys.groups(),
 	queryFn: () => parseResponse(groups.$get())
 });
 
 export const groupQuery = (groupId: string) =>
 	queryOptions({
-		queryKey: ["groups", groupId],
+		queryKey: queryKeys.group(groupId),
 		queryFn: () => parseResponse(group.$get({ param: { groupId } }))
 	});
 
 export const membersQuery = (groupId: string) =>
 	queryOptions({
-		queryKey: ["groups", groupId, "members"],
+		queryKey: queryKeys.members(groupId),
 		queryFn: () => parseResponse(group.members.$get({ param: { groupId } }))
 	});
 
 export const tripsQuery = (groupId: string) =>
 	queryOptions({
-		queryKey: ["groups", groupId, "trips"],
+		queryKey: queryKeys.trips(groupId),
 		queryFn: () => parseResponse(group.trips.$get({ param: { groupId } }))
 	});
 
 export const tripQuery = (groupId: string, tripId?: string) =>
 	queryOptions({
-		queryKey: ["groups", groupId, "trips", tripId],
+		queryKey: queryKeys.trip(groupId, tripId),
 		enabled: tripId !== undefined,
 		queryFn: () =>
 			parseResponse(group.trips[":tripId"].$get({ param: { groupId, tripId: tripId! } }))
@@ -44,20 +44,20 @@ export const itemsQuery = (
 	{ sort, order }: ItemSort = validator.itemSort.parse({})
 ) =>
 	queryOptions({
-		queryKey: ["groups", groupId, "trips", tripId, "items", sort, order],
+		queryKey: queryKeys.itemList(groupId, tripId, { sort, order }),
 		queryFn: () =>
 			parseResponse(group.items.$get({ param: { groupId }, query: { tripId, sort, order } }))
 	});
 
 export const itemQuery = (groupId: string, itemId: string) =>
 	queryOptions({
-		queryKey: ["groups", groupId, "items", itemId],
+		queryKey: queryKeys.item(groupId, itemId),
 		queryFn: () => parseResponse(group.items[":itemId"].$get({ param: { groupId, itemId } }))
 	});
 
 export const transactionsQuery = (groupId: string) =>
 	queryOptions({
-		queryKey: ["groups", groupId, "transactions"],
+		queryKey: queryKeys.transactions(groupId),
 		queryFn: () =>
 			parseResponse(
 				group.transactions.$get({ param: { groupId }, query: validator.transactionSort.parse({}) })
@@ -66,7 +66,7 @@ export const transactionsQuery = (groupId: string) =>
 
 export const balancesQuery = (groupId: string) =>
 	queryOptions({
-		queryKey: ["groups", groupId, "transactions", "grocery-debts"],
+		queryKey: queryKeys.balances(groupId),
 		queryFn: () => parseResponse(group.transactions["grocery-debts"].$get({ param: { groupId } }))
 	});
 

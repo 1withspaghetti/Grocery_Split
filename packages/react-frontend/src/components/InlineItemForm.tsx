@@ -1,3 +1,4 @@
+import { invalidateItemChange } from "@/lib/invalidation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseResponse } from "hono/client";
@@ -132,7 +133,7 @@ function InlineItemForm({
 			}
 		},
 		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
+			void invalidateItemChange(queryClient, groupId);
 			onCancel();
 		},
 		onError: (reason) => setError(errorMessage(reason))

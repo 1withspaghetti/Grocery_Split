@@ -1,3 +1,4 @@
+import { invalidateItemChange } from "@/lib/invalidation";
 import { useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { CircleX, List, ListChecks, Loader2, Table2 } from "lucide-react";
@@ -41,7 +42,7 @@ function GroupShoppingList() {
 				})
 			),
 		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
+			void invalidateItemChange(queryClient, groupId!);
 			setDeletingItem(null);
 			setEditor(null);
 		}

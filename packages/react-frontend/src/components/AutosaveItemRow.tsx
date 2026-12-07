@@ -1,3 +1,4 @@
+import { invalidateItemChange } from "@/lib/invalidation";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { parseResponse } from "hono/client";
@@ -134,7 +135,7 @@ export default function AutosaveItemRow({
 				return;
 			}
 			if (revisions.current[field] === revision) dirty.current.delete(field);
-			await queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
+			await invalidateItemChange(queryClient, groupId);
 		});
 	}
 
@@ -175,7 +176,7 @@ export default function AutosaveItemRow({
 				return;
 			}
 			if (sharesRevision.current === revision) sharesDirty.current = false;
-			await queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
+			await invalidateItemChange(queryClient, groupId);
 		});
 	}
 	return (

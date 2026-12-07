@@ -1,3 +1,4 @@
+import { invalidateTripChange } from "@/lib/invalidation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseResponse } from "hono/client";
 import { Wallet } from "lucide-react";
@@ -18,7 +19,7 @@ function TripPaidBySelect({ groupId, tripId }: { groupId: string; tripId: string
 				})
 			),
 		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
+			void invalidateTripChange(queryClient, groupId, { affectsBalances: true });
 		}
 	});
 

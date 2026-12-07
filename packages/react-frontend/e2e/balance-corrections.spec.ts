@@ -337,3 +337,81 @@ test("members can add and manage payments for others", async ({ page, signInAs }
 		.click();
 	await expect(page.getByText("Everyone is settled up")).toBeVisible();
 });
+
+test("refreshes cached trip totals, balances and items after item edits and trip deletion", async ({
+	page,
+	signInAs
+}) => {
+	await signInAs(users.jake.id);
+	const api = page.request;
+	const created = await api.post(`${API_BASE}/api/groups`, {
+		data: { name: "Cache refresh test" }
+	});
+	expect(created.ok()).toBeTruthy();
+	const group = await created.json();
+	const base = `${API_BASE}/api/groups/${group.id}`;
+	try {
+		const invite = await api.post(`${base}/invites`);
+		const { code } = await invite.json();
+		await signInAs(users.marilyn.id);
+		expect((await api.post(`${API_BASE}/api/invites/${code}`)).ok()).toBeTruthy();
+		await signInAs(users.jake.id);
+		const tripResponse = await api.post(`${base}/trips`, {
+			data: { name: "Cache trip", paidById: users.jake.id }
+		});
+		const trip = await tripResponse.json();
+		const itemResponse = await api.post(`${base}/items`, {
+			data: { name: "Cache item", quantity: null, notes: null, price: 10, tripId: trip.id }
+		});
+		const item = await itemResponse.json();
+		expect(
+			(
+				await api.put(`${base}/items/${item.id}/shares`, {
+					data: [{ userId: users.marilyn.id, parts: 1 }]
+				})
+			).ok()
+		).toBeTruthy();
+
+		await page.goto(`/groups/${group.id}/trips`);
+		await expect(page.getByRole("link", { name: "View Cache trip" })).toContainText("$10.00");
+		await page.getByRole("link", { name: "Balances", exact: true }).click();
+		await expect(page.getByRole("list", { name: "Who owes who" })).toContainText("$10.00");
+		await page.getByRole("link", { name: "List", exact: true }).click();
+		await expect(page.getByRole("button", { name: "Edit Cache item" })).toHaveCount(0);
+		await page.getByRole("link", { name: "Trips", exact: true }).click();
+		await page.getByRole("link", { name: "View Cache trip" }).click();
+		await page.getByRole("button", { name: "Table view" }).click();
+		const price = page.getByLabel("Price for Cache item");
+		await price.fill("12");
+		const priceSaved = page.waitForResponse(
+			(response) =>
+				response.request().method() === "PATCH" && response.url().endsWith(`/items/${item.id}`)
+		);
+		await price.blur();
+		expect((await priceSaved).ok()).toBeTruthy();
+		await page.getByRole("button", { name: "Edit shares for Cache item" }).click();
+		await page.getByRole("checkbox", { name: users.jake.name }).check();
+		const sharesSaved = page.waitForResponse(
+			(response) =>
+				response.request().method() === "PUT" && response.url().endsWith(`/items/${item.id}/shares`)
+		);
+		await page.keyboard.press("Escape");
+		expect((await sharesSaved).ok()).toBeTruthy();
+		await page.getByRole("link", { name: "Trips", exact: true }).click();
+		await expect(page.getByRole("link", { name: "View Cache trip" })).toContainText("$12.00");
+		await page.getByRole("link", { name: "Balances", exact: true }).click();
+		await expect(page.getByRole("list", { name: "Who owes who" })).toContainText("$6.00");
+		await page.getByRole("link", { name: "Trips", exact: true }).click();
+		await page.getByRole("button", { name: "Delete Cache trip" }).click();
+		await page
+			.getByRole("dialog", { name: "Delete Cache trip?" })
+			.getByRole("button", { name: "Delete trip" })
+			.click();
+		await page.getByRole("link", { name: "List", exact: true }).click();
+		await expect(page.getByLabel("Name for Cache item")).toBeVisible();
+		await page.getByRole("link", { name: "Balances", exact: true }).click();
+		await expect(page.getByText("Everyone is settled up")).toBeVisible();
+	} finally {
+		expect((await api.delete(base)).ok()).toBeTruthy();
+	}
+});

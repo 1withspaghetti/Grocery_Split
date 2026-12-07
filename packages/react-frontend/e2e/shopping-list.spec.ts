@@ -10,6 +10,40 @@ test.describe("group shopping list", () => {
 		await expect(page.getByRole("button", { name: "Edit Orange Chicken" })).toBeVisible();
 	});
 
+	test("item autosave refreshes items without refetching group or members", async ({ page }) => {
+		const base = `${API_BASE}/api/groups/${apartment4B.id}`;
+		const response = await page.request.post(`${base}/items`, {
+			data: { name: "Request count item", quantity: null, price: null, notes: null, tripId: null }
+		});
+		expect(response.ok()).toBeTruthy();
+		const item = await response.json();
+		try {
+			await page.reload();
+			await page.getByRole("button", { name: "Table view" }).click();
+			const itemName = page.getByLabel("Name for Request count item");
+			await expect(itemName).toBeVisible();
+			await page.waitForLoadState("networkidle");
+			const gets: string[] = [];
+			page.on("request", (request) => {
+				if (request.method() === "GET" && request.url().includes(`/api/groups/${apartment4B.id}`))
+					gets.push(new URL(request.url()).pathname);
+			});
+			await itemName.fill("Request count item updated");
+			const refresh = page.waitForResponse(
+				(response) =>
+					response.request().method() === "GET" &&
+					new URL(response.url()).pathname === `/api/groups/${apartment4B.id}/items`
+			);
+			await itemName.blur();
+			await refresh;
+			await page.waitForLoadState("networkidle");
+			expect(gets).toEqual([`/api/groups/${apartment4B.id}/items`]);
+			await expect(page.getByLabel("Name for Request count item updated")).toBeVisible();
+		} finally {
+			expect((await page.request.delete(`${base}/items/${item.id}`)).ok()).toBeTruthy();
+		}
+	});
+
 	test("remembers the view across reloads and shopping lists", async ({ page }) => {
 		await page.getByRole("button", { name: "Table view" }).click();
 		await page.reload();

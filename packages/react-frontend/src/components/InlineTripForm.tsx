@@ -1,3 +1,4 @@
+import { invalidateTripChange } from "@/lib/invalidation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { validator } from "@grocery-split/validation";
@@ -21,7 +22,7 @@ function InlineTripForm({ groupId, onCancel }: { groupId: string; onCancel: () =
 				client.api.groups[":groupId"].trips.$post({ param: { groupId }, json: { name } })
 			),
 		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
+			void invalidateTripChange(queryClient, groupId);
 			onCancel();
 		},
 		onError: (reason) => setError(errorMessage(reason))

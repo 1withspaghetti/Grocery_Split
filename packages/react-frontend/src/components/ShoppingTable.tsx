@@ -1,3 +1,4 @@
+import { invalidateItemChange } from "@/lib/invalidation";
 import { Fragment, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseResponse } from "hono/client";
@@ -116,7 +117,7 @@ export default function ShoppingTable({
 			);
 		},
 		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
+			void invalidateItemChange(queryClient, groupId);
 			cancel();
 		},
 		onError: (reason) => setError(errorMessage(reason))

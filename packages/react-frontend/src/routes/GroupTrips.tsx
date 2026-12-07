@@ -1,3 +1,4 @@
+import { invalidateTripChange } from "@/lib/invalidation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import { ShoppingCart, Trash2 } from "lucide-react";
@@ -61,7 +62,7 @@ function TripNameEditor({ groupId, trip }: { groupId: string; trip: Trip }) {
 			dirty.current = false;
 			savedName.current = saved.name;
 			setName(saved.name);
-			await queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
+			await invalidateTripChange(queryClient, groupId);
 		},
 		onError: async () => {
 			try {
@@ -76,7 +77,7 @@ function TripNameEditor({ groupId, trip }: { groupId: string; trip: Trip }) {
 			}
 			dirty.current = false;
 			setName(savedName.current);
-			await queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
+			await invalidateTripChange(queryClient, groupId);
 		}
 	});
 	function commit() {
@@ -146,7 +147,10 @@ function TripCard({ groupId, trip }: { groupId: string; trip: PopulatedTrip }) {
 				})
 			),
 		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: ["groups", groupId] });
+			void invalidateTripChange(queryClient, groupId, {
+				affectsItems: true,
+				affectsBalances: true
+			});
 			setDeleteOpen(false);
 		}
 	});
