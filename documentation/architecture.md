@@ -109,7 +109,7 @@ The `/api/test/login` helper exists for browser tests and is enabled only in
   lint-staged in application packages.
 - GitHub Actions runs formatting, lint, API tests, and Playwright tests. See
   [testing documentation](TESTING.md) for the test setup and limitations.
-- The [database class diagram source](../packages/db/Database%20Class%20UML%20Diagram.drawio)
-  can be edited in draw.io. The earlier design worksheets and diagrams are in
+- The [database class diagram](class-diagram.md) includes its editable draw.io
+  source. The earlier design worksheets and diagrams are in
   [TE4](TE4/); treat planned portions of those documents as historical design
   decisions, and compare them with the current implementation when needed.
