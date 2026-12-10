@@ -10,7 +10,7 @@
 		"format": "prettier --write --ignore-unknown .",
 		"format-check": "prettier --check --ignore-unknown .",
 		"preview": "vite preview",
-		"prepare-test": "playwright install --with-deps",
+		"prepare-test": "playwright install chromium --with-deps",
 		"test": "playwright test",
 		"test:headed": "playwright test --headed",
 		"test:ui": "playwright test --ui",
