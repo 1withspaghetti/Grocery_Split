@@ -34,6 +34,9 @@ jobs:
           BETTER_AUTH_SECRET: "dummy_value"
           GOOGLE_CLIENT_ID: "dummy_value"
           GOOGLE_CLIENT_SECRET: "dummy_value"
+      
+      - name: Build Frontend
+        run: pnpm run --filter "./packages/react-frontend" build
 
       - name: Install Playwright Browsers
         run: pnpm run --filter "./packages/react-frontend" prepare-test
