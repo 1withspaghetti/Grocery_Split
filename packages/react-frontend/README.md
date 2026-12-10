@@ -1,57 +1,64 @@
 # Grocery Split — Frontend
 
-This is the web app for Grocery Split, built with React and Vite.
+The React and Vite web application provides the group, shopping-list, trip, balance, and settings
+interfaces. It communicates with the Hono API and uses Google sign-in through Better Auth.
 
-## Getting started
+## Getting Started
 
-From the repo root, install everything once:
-
-```bash
-pnpm install
-```
-
-Copy the environment variables template
+Follow the [root setup guide](../../README.md#getting-started) to install workspace dependencies,
+configure the API and Google OAuth, and initialize local data. From the repository root, copy the
+frontend environment template:
 
 ```bash
-cp .env.example .env
+cp packages/react-frontend/.env.example packages/react-frontend/.env
 ```
 
-Then start the dev server from here (`packages/react-frontend`):
+The template points the frontend to `http://localhost:8787/` and sets its own origin to
+`http://localhost:5173/`. These `VITE_` values are exposed to the browser; do not put secrets in
+them. Start the frontend and API in separate terminals from the repository root:
 
 ```bash
-pnpm dev
+pnpm --filter @grocery-split/react-frontend dev
+pnpm --filter @grocery-split/api dev
 ```
 
-This opens the app at `http://localhost:5173` with hot reload, so changes show up right away.
+Open `http://localhost:5173`. The API and its authentication configuration are needed for signed-in
+application features.
 
-Other useful commands:
+## Commands
+
+From the repository root:
 
 ```bash
-pnpm build     # type-check and build for production
-pnpm preview   # preview the production build locally
-pnpm lint      # run eslint
-pnpm format    # run prettier
+pnpm --filter @grocery-split/react-frontend build         # type-check and build
+pnpm --filter @grocery-split/react-frontend preview       # preview the build
+pnpm --filter @grocery-split/react-frontend lint
+pnpm --filter @grocery-split/react-frontend format
+pnpm --filter @grocery-split/react-frontend format-check
+pnpm --filter @grocery-split/react-frontend test          # Playwright tests
 ```
 
-## What's in here
+See the [testing guide](../../documentation/TESTING.md) for browser installation, test
+configuration, and headed or interactive runs.
 
-- **React + TypeScript**, bundled with **Vite**.
-- **React Router**, in [data mode](https://reactrouter.com/start/data/routing) — routes are defined
-  as data (see `src/main.tsx`) rather than as JSX, which lets us hook up loaders/actions per route
-  later on.
-- **Hono RPC**, typed api client, importing the `@grocery-split/api` router type
-- **TanStack Query** for fetching and caching api data — shared queries live in `src/lib/queries.ts`
-- **shadcn/ui** for components, built on top of **Tailwind CSS**. Components live in
-  `src/components/ui` and are meant to be copied/edited directly rather than installed as a
-  black-box package — use the shadcn CLI to add new ones.
-- Set up as a **PWA** (installable, works offline) via `vite-plugin-pwa`.
+## Technology
 
-## Project layout
+- **React, TypeScript, and Vite** implement and build the frontend.
+- **React Router** defines routes in `src/main.tsx`.
+- **Hono RPC** supplies a typed API client using the API's exported router type.
+- **TanStack Query** manages server data and caching; query definitions are in `src/lib/queries.ts`.
+- **shadcn/ui and Tailwind CSS** provide interface components and styling.
+- **Vite PWA** supplies an installable manifest and static-asset caching. Application features that
+  need the API still require connectivity.
 
-```
+## Project Layout
+
+```text
 src/
-├── routes/        # page components, wired up to routes in main.tsx
-├── components/ui/ # shadcn/ui components
-├── lib/           # shared helpers (e.g. cn() for merging classNames)
-└── main.tsx       # app entry point, router setup
+├── components/    # application and reusable UI components
+├── hooks/         # shared React hooks
+├── lib/           # API client, queries, and utilities
+├── routes/        # page components
+└── main.tsx       # entry point and router
+e2e/               # Playwright tests and fixtures
 ```
