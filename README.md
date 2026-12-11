@@ -74,6 +74,8 @@ Open [http://localhost:5173](http://localhost:5173) and sign in with Google. The
 
 See the [documentation folder](documentation/) for the [architecture](documentation/architecture.md), [SRD](documentation/SRD.docx), and other project materials.
 
+The [UI prototype](https://www.figma.com/design/8jdYpanHlBggPlPfFc49g1/Grocery-Split-%E2%80%94-Mobile-Screens?node-id=0-1&t=64JDCJJH3wuiTpLH-1) documents the team's initial design. Last updated: October 2, 2026.
+
 The [GitHub project board](https://github.com/users/SamanSP1386/projects/1/views/1) tracks the team's sprint work.
 
 ## Tests
